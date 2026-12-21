@@ -3,9 +3,13 @@
 import argparse
 import json
 from pathlib import Path
+import sys
 
 import torch
 from tqdm import tqdm  # pyrefly: ignore[missing-import]
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
 
 from data.audio import load_audio
 from models import MODEL_REGISTRY, build_adapter

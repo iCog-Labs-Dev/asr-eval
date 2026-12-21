@@ -75,10 +75,15 @@ results/
 
 ## Setup
 
+From the workspace root, create and activate the shared environment, then install this project's dependencies:
+
 ```bash
-python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r asr_eval/requirements.txt
 ```
+
+Run the commands below from the `asr_eval/` directory. Other projects in the workspace can use the same `../.venv`; install their requirements into it as needed.
 
 Inference requires a GPU. The pipeline was developed on a 2-GPU JupyterHub node. Scoring runs on CPU.
 

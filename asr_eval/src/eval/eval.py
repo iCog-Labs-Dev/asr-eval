@@ -8,14 +8,12 @@ import math
 from pathlib import Path
 import sys
 
+if __package__ in {None, ""}:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 import jiwer
 
-try:
-    from eval.normalizer import NORMALIZER_VERSION, NORMALIZERS, removed_chars
-except ModuleNotFoundError as exc:
-    if exc.name not in {"eval", "eval.normalizer"}:
-        raise
-    from normalizer import NORMALIZER_VERSION, NORMALIZERS, removed_chars  # pyrefly: ignore[missing-import]
+from eval.normalizer import NORMALIZER_VERSION, NORMALIZERS, removed_chars
 
 REQUIRED_KEYS = {"id", "reference", "hypothesis"}
 SLICE_KEYS = ("dialect", "condition", "speaker_id")
