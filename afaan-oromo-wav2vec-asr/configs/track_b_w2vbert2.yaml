@@ -1,0 +1,18 @@
+# Track B: facebook/w2v-bert-2.0
+run_name: "track_b_w2vbert2"
+model_name: "facebook/w2v-bert-2.0"
+model_type: "w2v_bert"
+add_adapter: true
+
+effective_batch_size: 64
+lr_full: 7.0e-5
+
+epochs: 12
+warmup_ratio: 0.1
+
+eval_steps: 1000
+save_steps: 1000
+save_total_limit: 3
+
+ctc_zero_infinity: true
+group_by_length: true

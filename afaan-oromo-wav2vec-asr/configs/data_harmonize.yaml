@@ -1,0 +1,22 @@
+# Data harmonization configuration for Afaan Oromo ASR
+# storage_root is resolved from the OROMO_WORKSPACE environment variable
+# (default: ./workspace).
+storage_root: ${OROMO_WORKSPACE:-./workspace}
+
+# Source datasets
+waxal_repo: "google/WaxalNLP"
+# Verify the exact Oromo config name programmatically on load.
+waxal_config: "orm_asr"
+sagalee_repo: "turiabu/Sagalee"
+
+# Audio normalization / filtering
+target_sr: 16000
+# Duration filters apply to the train split only; validation stays unfiltered.
+min_duration_s: 0.5
+max_duration_s: 22.0
+
+# Stratified dev subset: 1,000 WAXAL + 1,000 Sagalee
+val_subset_per_source: 1000
+
+# Numeral handling policy: "drop_or_log" | "keep_log" | "drop" | "expand"
+numeral_policy: "drop_or_log"

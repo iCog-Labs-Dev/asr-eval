@@ -1,0 +1,30 @@
+# Pinned to versions available in the project's .venv (Python 3.12)
+
+# Core deep learning
+torch==2.15.0
+torchaudio==2.11.1
+
+# Hugging Face ecosystem
+transformers==5.27.0
+datasets==5.2.0
+huggingface-hub==2.6.0
+pyarrow==26.0.1
+# accelerate is not currently installed in .venv; install it when needed:
+# accelerate==<pin-to-installed-version>
+
+# Audio I/O and processing
+soundfile==0.14.0
+librosa==1.0.1
+soxr==1.2.0
+scipy==1.18.1
+numpy==2.5.5
+
+# Evaluation and utilities
+jiwer==4.0.0
+PyYAML==6.0.4
+tqdm==4.70.1
+pytest==9.2.0
+
+# Stage 5 (optional decoding / language model) -- uncomment when needed
+# pyctcdecode
+# kenlm

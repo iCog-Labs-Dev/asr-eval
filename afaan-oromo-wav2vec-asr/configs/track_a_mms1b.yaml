@@ -1,0 +1,19 @@
+# Track A: facebook/mms-1b
+run_name: "track_a_mms1b"
+model_name: "facebook/mms-1b"
+model_type: "wav2vec2"
+tuning_mode: "auto"
+
+effective_batch_size: 64
+lr_full: 4.0e-5
+lr_adapter: 5.0e-4
+
+epochs: 12
+warmup_ratio: 0.1
+
+eval_steps: 1000
+save_steps: 1000
+save_total_limit: 3
+
+ctc_zero_infinity: true
+group_by_length: true

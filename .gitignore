@@ -23,5 +23,8 @@ results/phase_a/smoke/
 *.zip
 phase_a_experiment_backup/
 result/
-
+workspace/
 review_sets/
+# Training workspace & artifacts
+workspace/
+afaan-oromo-wav2vec-asr/workspace/
