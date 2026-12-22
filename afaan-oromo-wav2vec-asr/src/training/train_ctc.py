@@ -80,12 +80,41 @@ def infer_per_device_batch_size(cfg: dict[str, Any], tuning_mode: str) -> int:
     return 2
 
 
+def _decode_audio_item(audio_item: Any, target_sr: int = 16000) -> np.ndarray:
+    """Decode audio dict via array, soundfile bytes, or path (no torchcodec required)."""
+    import io
+    import soundfile as sf
+
+    if isinstance(audio_item, dict):
+        if audio_item.get("array") is not None:
+            arr = np.asarray(audio_item["array"], dtype=np.float32)
+            sr = int(audio_item.get("sampling_rate") or target_sr)
+        else:
+            raw_bytes = audio_item.get("bytes")
+            path = audio_item.get("path")
+            src = io.BytesIO(raw_bytes) if raw_bytes is not None else path
+            arr, sr = sf.read(src, dtype="float32", always_2d=False)
+            arr = np.asarray(arr, dtype=np.float32)
+            sr = int(sr)
+    else:
+        arr = np.asarray(audio_item, dtype=np.float32)
+        sr = target_sr
+
+    if arr.ndim > 1:
+        arr = arr.mean(axis=1)
+    if sr != target_sr:
+        import librosa
+
+        arr = librosa.resample(arr, orig_sr=sr, target_sr=target_sr).astype(np.float32)
+    return arr
+
+
 def make_on_the_fly_transform(processor: Any, *, target_sr: int = 16000):
     """Build a ``dataset.set_transform()`` function (no feature caching to disk)."""
     input_key = processor.feature_extractor.model_input_names[0]
 
     def transform(batch: dict[str, list[Any]]) -> dict[str, list[Any]]:
-        arrays = [np.asarray(a["array"], dtype=np.float32) for a in batch["audio"]]
+        arrays = [_decode_audio_item(a, target_sr=target_sr) for a in batch["audio"]]
         extracted = processor.feature_extractor(
             arrays,
             sampling_rate=target_sr,
@@ -299,9 +328,9 @@ def main(argv: list[str] | None = None) -> int:
     train_ds = load_from_disk(str(train_path))
     val_ds = load_from_disk(str(val_path))
 
-    # Ensure 16 kHz mono decoding on read.
-    train_ds = train_ds.cast_column("audio", Audio(sampling_rate=16000))
-    val_ds = val_ds.cast_column("audio", Audio(sampling_rate=16000))
+    # Decode lazily via soundfile in transform_fn (avoids torchcodec dependency).
+    train_ds = train_ds.cast_column("audio", Audio(sampling_rate=16000, decode=False))
+    val_ds = val_ds.cast_column("audio", Audio(sampling_rate=16000, decode=False))
 
     if args.smoke_test:
         train_ds = _select_subset(train_ds, 100, seed=42)

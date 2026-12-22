@@ -566,9 +566,9 @@ def iter_canonical_records(
     assert audio_col is not None and text_col is not None
 
     try:
-        audio_feature = Audio(sampling_rate=target_sr, mono=True)
+        audio_feature = Audio(sampling_rate=target_sr, mono=True, decode=False)
     except TypeError:  # pragma: no cover - older datasets versions
-        audio_feature = Audio(sampling_rate=target_sr)
+        audio_feature = Audio(sampling_rate=target_sr, decode=False)
     try:
         ds = ds.cast_column(audio_col, audio_feature)
     except Exception as exc:
@@ -671,9 +671,9 @@ def make_features(target_sr: int):
     from datasets import Audio, Features, Value
 
     try:
-        audio_feature = Audio(sampling_rate=target_sr, mono=True)
+        audio_feature = Audio(sampling_rate=target_sr, mono=True, decode=False)
     except TypeError:  # pragma: no cover
-        audio_feature = Audio(sampling_rate=target_sr)
+        audio_feature = Audio(sampling_rate=target_sr, decode=False)
     return Features(
         {
             "utt_id": Value("string"),

@@ -73,13 +73,26 @@ def _load_test_items(test_dataset: str | Path) -> list[dict[str, Any]]:
         return items
 
     if path.is_dir():
+        import io
         from datasets import Audio, load_from_disk
 
         ds = load_from_disk(str(path))
         if "audio" in ds.column_names:
-            ds = ds.cast_column("audio", Audio(sampling_rate=16000))
+            ds = ds.cast_column("audio", Audio(sampling_rate=16000, decode=False))
         for row in ds:
-            arr = np.asarray(row["audio"]["array"], dtype=np.float32)
+            audio_val = row["audio"]
+            if isinstance(audio_val, dict) and audio_val.get("array") is not None:
+                arr = np.asarray(audio_val["array"], dtype=np.float32)
+            elif isinstance(audio_val, dict) and audio_val.get("bytes") is not None:
+                arr, sr = sf.read(io.BytesIO(audio_val["bytes"]), dtype="float32", always_2d=False)
+                arr = np.asarray(arr, dtype=np.float32)
+                if arr.ndim > 1:
+                    arr = arr.mean(axis=1)
+                if sr != 16000:
+                    import librosa
+                    arr = librosa.resample(arr, orig_sr=sr, target_sr=16000).astype(np.float32)
+            else:
+                arr, _sr = _load_audio_16k(Path(audio_val["path"]), target_sr=16000)
             dur = float(row.get("duration_s") or (arr.shape[0] / 16000.0))
             items.append(
                 {
