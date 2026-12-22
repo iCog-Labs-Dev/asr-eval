@@ -337,6 +337,97 @@ def _carve_validation_from_train(train_ds, n_val: int, seed: int = 42):
     return train_ds.select(train_indices), train_ds.select(val_indices)
 
 
+def _load_parquet_fallback(
+    source: str,
+    repo: str,
+    cfg: dict[str, Any],
+    *,
+    streaming: bool,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Bypass dataset-card metadata bugs by loading train/val parquet files directly."""
+    from datasets import load_dataset
+    from huggingface_hub import hf_hub_download, list_repo_files
+
+    all_files = list_repo_files(repo_id=repo, repo_type="dataset")
+    parquet_files = sorted(f for f in all_files if f.endswith(".parquet"))
+    if not parquet_files:
+        raise ValueError(f"No parquet files found in {repo}")
+
+    def match_split(aliases: tuple[str, ...]) -> list[str]:
+        matched: list[str] = []
+        for f in parquet_files:
+            base = Path(f).name.lower()
+            for alias in aliases:
+                if base.startswith(f"{alias}-") or base.startswith(f"{alias}_") or base == f"{alias}.parquet":
+                    matched.append(f)
+                    break
+        return matched
+
+    train_files = match_split(TRAIN_ALIASES)
+    val_files = match_split(VAL_ALIASES)
+    if not train_files:
+        raise ValueError(
+            f"Parquet fallback for {source} ({repo}) found no train parquet files "
+            f"among: {parquet_files}"
+        )
+
+    print(
+        f"[dataset:{source}] Using direct parquet loader "
+        f"(train={len(train_files)} files, val={len(val_files)} files; test untouched)"
+    )
+
+    if streaming:
+        train_urls = [
+            f"https://huggingface.co/datasets/{repo}/resolve/main/{f}"
+            for f in train_files
+        ]
+        train_ds = load_dataset("parquet", data_files={"train": train_urls}, split="train", streaming=True)
+        val_ds = None
+        if val_files:
+            val_urls = [
+                f"https://huggingface.co/datasets/{repo}/resolve/main/{f}"
+                for f in val_files
+            ]
+            val_ds = load_dataset("parquet", data_files={"validation": val_urls}, split="validation", streaming=True)
+    else:
+        local_train = [
+            hf_hub_download(repo_id=repo, filename=f, repo_type="dataset")
+            for f in train_files
+        ]
+        train_ds = load_dataset("parquet", data_files={"train": local_train}, split="train")
+        val_ds = None
+        if val_files:
+            local_val = [
+                hf_hub_download(repo_id=repo, filename=f, repo_type="dataset")
+                for f in val_files
+            ]
+            val_ds = load_dataset("parquet", data_files={"validation": local_val}, split="validation")
+
+    info: dict[str, Any] = {
+        "repo": repo,
+        "config": None,
+        "loader": "parquet_direct",
+        "available_splits": [
+            s for s, files in (("train", train_files), ("validation", val_files)) if files
+        ],
+        "train_split": "train",
+        "val_split": "validation" if val_ds is not None else None,
+        "val_origin": "official" if val_ds is not None else "missing",
+    }
+
+    if val_ds is None and not streaming:
+        train_ds, val_ds = _carve_validation_from_train(
+            train_ds, int(cfg["val_subset_per_source"])
+        )
+        info["val_origin"] = "carved_from_train"
+        print(
+            f"[dataset:{source}] WARNING: no validation parquet found; carved "
+            f"{len(val_ds)} deterministic validation rows from train"
+        )
+
+    return {"train": train_ds, "val": val_ds}, info
+
+
 def load_source_datasets(
     source: str,
     repo: str,
@@ -372,6 +463,11 @@ def load_source_datasets(
             repo, config, TRAIN_ALIASES, streaming=streaming
         )
         if train_ds is None:
+            if config is None:
+                print(
+                    f"[dataset] Falling back to direct parquet loading for {source} ({repo})"
+                )
+                return _load_parquet_fallback(source, repo, cfg, streaming=streaming)
             raise ValueError(
                 f"Could not load train split from {source} ({repo}); splits unknown: {split_names}"
             )
