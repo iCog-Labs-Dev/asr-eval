@@ -2,6 +2,9 @@
 
 The normalizer is pure Python and shared by both training tracks so that the
 canonical Arrow dataset and CTC vocabulary are built from identical text.
+It mirrors ``asr_eval/src/eval/normalizer.py`` on apostrophe variants, NFKD
+diacritic folding, and strict character allowlisting so that no unexpected
+Unicode symbol ever crashes CTC vocabulary construction on full datasets.
 """
 
 from __future__ import annotations
@@ -9,19 +12,17 @@ from __future__ import annotations
 from collections import Counter
 import re
 from typing import Any
+import unicodedata
 
-# Typographic apostrophes / backtick -> ASCII apostrophe (hudhaa marker).
-APOSTROPHE_VARIANTS = str.maketrans({
-    "\u2019": "'",  # ’
-    "\u2018": "'",  # ‘
-    "`": "'",
-})
+# Typographic apostrophes / glottal-stop variants -> ASCII apostrophe (hudhaa).
+# Aligned with asr_eval/src/eval/normalizer.py.
+APOSTROPHE_RE = re.compile(r"[’‘‛ʼʻʽ′`´ʹ]")
 
-# Non-phonemic punctuation stripped from transcripts. Replaced by whitespace so
-# punctuation between words never fuses them.
-PUNCTUATION = '.,?!;:"()[]-\u2014/\\'
-PUNCTUATION_TABLE = str.maketrans({ch: " " for ch in PUNCTUATION})
+# Disallowed character allowlists (replaced with spaces so words never fuse).
+DISALLOWED_WITH_DIGITS_RE = re.compile(r"[^a-z0-9'\s]")
+DISALLOWED_ALPHA_RE = re.compile(r"[^a-z'\s]")
 
+MULTI_APOSTROPHE_RE = re.compile(r"'{2,}")
 WHITESPACE_RE = re.compile(r"\s+")
 DIGIT_RE = re.compile(r"[0-9]")
 
@@ -51,6 +52,17 @@ def _expand_digits(text: str) -> str:
     )
 
 
+def _fold_and_lower(text: str) -> tuple[str, int]:
+    """Unify apostrophe variants, fold combining diacritics via NFKD, lowercase."""
+    apostrophes_normalized = len(APOSTROPHE_RE.findall(text))
+    # Map apostrophe variants BEFORE NFKD so acute accent (U+00B4) does not
+    # decompose into space + combining mark.
+    cleaned = APOSTROPHE_RE.sub("'", text)
+    cleaned = unicodedata.normalize("NFKD", cleaned)
+    cleaned = "".join(ch for ch in cleaned if not unicodedata.combining(ch))
+    return cleaned.lower(), apostrophes_normalized
+
+
 def normalize_for_ctc(
     text: str,
     numeral_policy: str = "drop_or_log",
@@ -58,17 +70,19 @@ def normalize_for_ctc(
     """Normalize Afaan Oromo transcript text for CTC training.
 
     Rules:
-      1. Map curly apostrophes (’, ‘, `) to straight ASCII ``'``.
-      2. Lowercase the text.
+      1. Map curly/typographic apostrophes (’, ‘, ʼ, ʻ, `, ´, etc.) to ASCII ``'``.
+      2. NFKD-fold combining diacritics (e.g. ``café`` -> ``cafe``) and lowercase.
       3. Detect digits (0-9) and record them in stats.
       4. Apply ``numeral_policy``:
          - ``keep_log``: leave digits in place and log them.
          - ``drop``: return ``None`` to drop the utterance.
          - ``drop_or_log``: remove digit characters and log them.
          - ``expand``: expand digits to Afaan Oromo number words and log.
-      5. Replace non-phonemic punctuation with whitespace.
-      6. Remove leading/trailing apostrophes from each token while preserving
-         word-internal apostrophes (hudhaa).
+      5. Replace all disallowed non-Qubee characters (punctuation, symbols,
+         hyphens, underscores, non-Latin scripts) with whitespace.
+      6. Collapse consecutive apostrophes (``''`` -> ``'``), remove leading /
+         trailing apostrophes from each token while preserving word-internal
+         apostrophes (hudhaa).
       7. Collapse repeated whitespace and trim.
       8. Preserve doubled vowels and consonants (phonemic in Qubee).
 
@@ -83,10 +97,7 @@ def normalize_for_ctc(
         )
 
     raw = "" if text is None else str(text)
-    apostrophes_normalized = sum(
-        raw.count(ch) for ch in ("\u2019", "\u2018", "`")
-    )
-    lowered = raw.translate(APOSTROPHE_VARIANTS).lower()
+    lowered, apostrophes_normalized = _fold_and_lower(raw)
 
     digit_matches = DIGIT_RE.findall(lowered)
     digit_count = len(digit_matches)
@@ -116,10 +127,12 @@ def normalize_for_ctc(
             lowered = DIGIT_RE.sub(" ", lowered)
             stats["digit_action"] = "dropped_digits"
 
-    stats["removed_punctuation_count"] = sum(
-        1 for ch in lowered if ch in PUNCTUATION
+    allow_re = (
+        DISALLOWED_WITH_DIGITS_RE if numeral_policy == "keep_log" else DISALLOWED_ALPHA_RE
     )
-    cleaned = lowered.translate(PUNCTUATION_TABLE)
+    stats["removed_punctuation_count"] = len(allow_re.findall(lowered))
+    cleaned = allow_re.sub(" ", lowered)
+    cleaned = MULTI_APOSTROPHE_RE.sub("'", cleaned)
 
     tokens: list[str] = []
     for token in WHITESPACE_RE.split(cleaned):

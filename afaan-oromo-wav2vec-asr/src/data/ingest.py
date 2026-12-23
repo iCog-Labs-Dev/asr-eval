@@ -337,14 +337,20 @@ def _carve_validation_from_train(train_ds, n_val: int, seed: int = 42):
     return train_ds.select(train_indices), train_ds.select(val_indices)
 
 
-def _load_parquet_fallback(
+def _load_parquet_direct(
     source: str,
     repo: str,
     cfg: dict[str, Any],
     *,
+    config: str | None = None,
     streaming: bool,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
-    """Bypass dataset-card metadata bugs by loading train/val parquet files directly."""
+    """Download ONLY train and validation parquet shards directly via huggingface_hub.
+
+    Avoids ``load_dataset(repo, config)`` downloading unused splits (e.g., WAXAL's
+    76,738-row ``unlabeled`` split and ``test`` split) and bypasses dataset-card
+    metadata bugs (e.g., ``turiabu/Sagalee`` under ``datasets 5.x``).
+    """
     from datasets import load_dataset
     from huggingface_hub import hf_hub_download, list_repo_files
 
@@ -353,12 +359,33 @@ def _load_parquet_fallback(
     if not parquet_files:
         raise ValueError(f"No parquet files found in {repo}")
 
+    # Narrow to the requested config prefix when provided (e.g. orm_asr -> /orm/orm-)
+    if config:
+        lang = config.split("_")[0].lower()
+        narrowed = [
+            f for f in parquet_files
+            if f"/{lang}/" in f.lower() or f.lower().startswith(f"{lang}-") or f"/{lang}-" in f.lower()
+        ]
+        # Prefer ASR subdir over TTS if both exist
+        asr_narrowed = [f for f in narrowed if "/asr/" in f.lower()]
+        if asr_narrowed:
+            parquet_files = asr_narrowed
+        elif narrowed:
+            parquet_files = narrowed
+
     def match_split(aliases: tuple[str, ...]) -> list[str]:
         matched: list[str] = []
         for f in parquet_files:
             base = Path(f).name.lower()
             for alias in aliases:
-                if base.startswith(f"{alias}-") or base.startswith(f"{alias}_") or base == f"{alias}.parquet":
+                if (
+                    base.startswith(f"{alias}-")
+                    or base.startswith(f"{alias}_")
+                    or base == f"{alias}.parquet"
+                    or f"-{alias}-" in base
+                    or f"_{alias}_" in base
+                    or f"-{alias}.parquet" in base
+                ):
                     matched.append(f)
                     break
         return matched
@@ -367,13 +394,14 @@ def _load_parquet_fallback(
     val_files = match_split(VAL_ALIASES)
     if not train_files:
         raise ValueError(
-            f"Parquet fallback for {source} ({repo}) found no train parquet files "
-            f"among: {parquet_files}"
+            f"Direct parquet loader for {source} ({repo}, config={config!r}) found no "
+            f"train parquet files among: {parquet_files[:20]}"
         )
 
     print(
         f"[dataset:{source}] Using direct parquet loader "
-        f"(train={len(train_files)} files, val={len(val_files)} files; test untouched)"
+        f"(train={len(train_files)} files, val={len(val_files)} files; "
+        "test & unlabeled untouched)"
     )
 
     if streaming:
@@ -381,32 +409,45 @@ def _load_parquet_fallback(
             f"https://huggingface.co/datasets/{repo}/resolve/main/{f}"
             for f in train_files
         ]
-        train_ds = load_dataset("parquet", data_files={"train": train_urls}, split="train", streaming=True)
+        train_ds = load_dataset(
+            "parquet", data_files={"train": train_urls}, split="train", streaming=True
+        )
         val_ds = None
         if val_files:
             val_urls = [
                 f"https://huggingface.co/datasets/{repo}/resolve/main/{f}"
                 for f in val_files
             ]
-            val_ds = load_dataset("parquet", data_files={"validation": val_urls}, split="validation", streaming=True)
+            val_ds = load_dataset(
+                "parquet",
+                data_files={"validation": val_urls},
+                split="validation",
+                streaming=True,
+            )
     else:
         local_train = [
             hf_hub_download(repo_id=repo, filename=f, repo_type="dataset")
             for f in train_files
         ]
-        train_ds = load_dataset("parquet", data_files={"train": local_train}, split="train")
+        train_ds = load_dataset(
+            "parquet", data_files={"train": local_train}, split="train"
+        )
         val_ds = None
         if val_files:
             local_val = [
                 hf_hub_download(repo_id=repo, filename=f, repo_type="dataset")
                 for f in val_files
             ]
-            val_ds = load_dataset("parquet", data_files={"validation": local_val}, split="validation")
+            val_ds = load_dataset(
+                "parquet", data_files={"validation": local_val}, split="validation"
+            )
 
     info: dict[str, Any] = {
         "repo": repo,
-        "config": None,
+        "config": config,
         "loader": "parquet_direct",
+        "train_files": len(train_files),
+        "val_files": len(val_files),
         "available_splits": [
             s for s, files in (("train", train_files), ("validation", val_files)) if files
         ],
@@ -436,7 +477,19 @@ def load_source_datasets(
     *,
     streaming: bool,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
-    """Load train and validation splits for one source dataset."""
+    """Load train and validation splits for one source dataset.
+
+    Prefers direct parquet downloading so we NEVER download unused ``unlabeled``
+    or ``test`` splits and avoid ``datasets 5.x`` metadata bugs.
+    """
+    try:
+        return _load_parquet_direct(source, repo, cfg, config=config, streaming=streaming)
+    except Exception as exc:
+        print(
+            f"[dataset:{source}] Direct parquet loader failed ({exc}); "
+            "falling back to load_dataset()"
+        )
+
     split_names = _discover_split_names(repo, config)
     info: dict[str, Any] = {"repo": repo, "config": config, "available_splits": split_names}
 
@@ -463,11 +516,6 @@ def load_source_datasets(
             repo, config, TRAIN_ALIASES, streaming=streaming
         )
         if train_ds is None:
-            if config is None:
-                print(
-                    f"[dataset] Falling back to direct parquet loading for {source} ({repo})"
-                )
-                return _load_parquet_fallback(source, repo, cfg, streaming=streaming)
             raise ValueError(
                 f"Could not load train split from {source} ({repo}); splits unknown: {split_names}"
             )
@@ -764,18 +812,16 @@ def iter_canonical_records(
 
 
 def make_features(target_sr: int):
-    from datasets import Audio, Features, Value
+    """Build Arrow schema using a plain struct for audio bytes (avoids torchcodec)."""
+    del target_sr
+    from datasets import Features, Value
 
-    try:
-        audio_feature = Audio(sampling_rate=target_sr, mono=True, decode=False)
-    except TypeError:  # pragma: no cover
-        audio_feature = Audio(sampling_rate=target_sr, decode=False)
     return Features(
         {
             "utt_id": Value("string"),
             "source": Value("string"),
             "speaker_id": Value("string"),
-            "audio": audio_feature,
+            "audio": {"bytes": Value("binary"), "path": Value("string")},
             "raw_text": Value("string"),
             "norm_text": Value("string"),
             "duration_s": Value("float32"),
@@ -784,34 +830,31 @@ def make_features(target_sr: int):
 
 
 def _records_to_dataset(records: list[dict[str, Any]], features):
-    """Create a HF Dataset from canonical records, encoding audio robustly."""
+    """Create a HF Dataset from canonical records with PCM_16 WAV bytes."""
     from datasets import Dataset
+    import soundfile as sf
 
-    try:
-        return Dataset.from_list(records, features=features)
-    except Exception as exc:
-        print(
-            f"[arrow] WARNING: direct Audio array encoding failed ({exc}); "
-            "encoding audio as in-memory WAV bytes"
-        )
-        import soundfile as sf
-
-        encoded: list[dict[str, Any]] = []
-        for record in records:
-            new_record = dict(record)
-            audio = new_record.get("audio")
-            if isinstance(audio, dict) and audio.get("array") is not None:
-                buffer = io.BytesIO()
-                sf.write(
-                    buffer,
-                    np.asarray(audio["array"], dtype=np.float32),
-                    int(audio.get("sampling_rate", 16000)),
-                    format="WAV",
-                    subtype="FLOAT",
-                )
-                new_record["audio"] = {"bytes": buffer.getvalue(), "path": None}
-            encoded.append(new_record)
-        return Dataset.from_list(encoded, features=features)
+    encoded: list[dict[str, Any]] = []
+    for record in records:
+        new_record = dict(record)
+        audio = new_record.get("audio")
+        if isinstance(audio, dict) and audio.get("array") is not None:
+            buffer = io.BytesIO()
+            sf.write(
+                buffer,
+                np.asarray(audio["array"], dtype=np.float32),
+                int(audio.get("sampling_rate", 16000)),
+                format="WAV",
+                subtype="PCM_16",
+            )
+            new_record["audio"] = {"bytes": buffer.getvalue(), "path": None}
+        elif isinstance(audio, dict) and "bytes" in audio:
+            new_record["audio"] = {
+                "bytes": audio.get("bytes"),
+                "path": audio.get("path"),
+            }
+        encoded.append(new_record)
+    return Dataset.from_list(encoded, features=features)
 
 
 class ShardWriter:

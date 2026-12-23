@@ -1,22 +1,15 @@
 """Config-driven DDP CTC trainer shared by Track A (MMS-1B) and Track B (w2v-BERT 2.0).
 
-Usage:
-    # Smoke test (100 train / 20 val / 150 steps)
-    python -m src.training.train_ctc --config configs/track_a_mms1b.yaml --smoke-test
-
-    # Pilot run (10% slice)
-    torchrun --nproc_per_node=2 -m src.training.train_ctc \
-        --config configs/track_b_w2vbert2.yaml --pilot-ratio 0.1
-
-    # Full DDP training
-    torchrun --nproc_per_node=2 -m src.training.train_ctc \
-        --config configs/track_a_mms1b.yaml --resume auto
+Compatible with both transformers 4.x and 5.x (handles ``eval_strategy``,
+``warmup_steps`` vs ``warmup_ratio``, ``group_by_length`` removal in 5.x,
+``processing_class``, and ``eval_`` prefixing in ``_determine_best_metric``).
 """
 
 from __future__ import annotations
 
 import argparse
 import inspect
+import io
 import json
 import math
 import os
@@ -26,6 +19,7 @@ import sys
 from typing import Any
 
 import numpy as np
+import soundfile as sf
 import torch
 import yaml
 
@@ -35,7 +29,7 @@ if str(REPO_ROOT) not in sys.path:
 
 from src.data.collator import DataCollatorCTCWithPadding
 from src.models.factory import build_processor_and_model, detect_gpu_vram_gb
-from src.training.metrics import build_compute_metrics, compute_wer_cer
+from src.training.metrics import build_compute_metrics
 
 
 def load_yaml_config(path: str | Path) -> dict[str, Any]:
@@ -81,10 +75,7 @@ def infer_per_device_batch_size(cfg: dict[str, Any], tuning_mode: str) -> int:
 
 
 def _decode_audio_item(audio_item: Any, target_sr: int = 16000) -> np.ndarray:
-    """Decode audio dict via array, soundfile bytes, or path (no torchcodec required)."""
-    import io
-    import soundfile as sf
-
+    """Decode audio dict via array, soundfile bytes, or path (no torchcodec)."""
     if isinstance(audio_item, dict):
         if audio_item.get("array") is not None:
             arr = np.asarray(audio_item["array"], dtype=np.float32)
@@ -92,6 +83,8 @@ def _decode_audio_item(audio_item: Any, target_sr: int = 16000) -> np.ndarray:
         else:
             raw_bytes = audio_item.get("bytes")
             path = audio_item.get("path")
+            if raw_bytes is None and not path:
+                raise ValueError("audio dict has neither array, bytes, nor path")
             src = io.BytesIO(raw_bytes) if raw_bytes is not None else path
             arr, sr = sf.read(src, dtype="float32", always_2d=False)
             arr = np.asarray(arr, dtype=np.float32)
@@ -171,20 +164,35 @@ def _split_val_by_source(val_ds: Any) -> dict[str, Any]:
     return by_source
 
 
-def _build_training_args(kwargs: dict[str, Any]):
+def _build_training_args(kwargs: dict[str, Any], *, total_steps: int, warmup_ratio: float):
     from transformers import TrainingArguments
 
     sig = inspect.signature(TrainingArguments.__init__).parameters
-    # Compatibility across transformers 4.x and 5.x
+
+    # transformers 4.x vs 5.x eval strategy name
     if "eval_strategy" in sig and "evaluation_strategy" in kwargs:
         kwargs["eval_strategy"] = kwargs.pop("evaluation_strategy")
     elif "evaluation_strategy" in sig and "eval_strategy" in kwargs:
         kwargs["evaluation_strategy"] = kwargs.pop("eval_strategy")
+
+    # transformers 5.x replaced warmup_ratio with warmup_steps (int or float)
+    if "warmup_ratio" in sig:
+        kwargs["warmup_ratio"] = warmup_ratio
+    elif "warmup_steps" in sig:
+        kwargs["warmup_steps"] = max(1, int(round(total_steps * warmup_ratio)))
+
     filtered = {k: v for k, v in kwargs.items() if k in sig}
     return TrainingArguments(**filtered)
 
 
-def _build_trainer_cls():
+def build_dual_source_trainer_cls():
+    """Return a Trainer subclass that evaluates WAXAL & Sagalee separately.
+
+    Emits ``eval_val_waxal_wer``, ``eval_val_sagalee_wer``, ``eval_val_macro_wer``
+    (matching ``metric_for_best_model="val_macro_wer"`` because HF Trainer's
+    ``_determine_best_metric`` prepends ``eval_``) plus ``val_waxal_wer``,
+    ``val_sagalee_wer``, and ``val_macro_wer`` for readability.
+    """
     from transformers import Trainer
 
     class DualSourceCTCTrainer(Trainer):
@@ -194,62 +202,89 @@ def _build_trainer_cls():
             self,
             *args,
             eval_by_source: dict[str, Any] | None = None,
-            train_lengths: list[float] | None = None,
+            train_lengths: list[int] | None = None,
+            use_group_by_length: bool = True,
             **kwargs,
         ):
             super().__init__(*args, **kwargs)
             self.eval_by_source = eval_by_source or {}
             self._train_lengths = train_lengths
+            self._use_group_by_length = bool(use_group_by_length)
 
         def _get_train_sampler(self, train_dataset=None):
-            if self.args.group_by_length and self._train_lengths is not None:
+            if self._use_group_by_length and self._train_lengths is not None:
                 from transformers.trainer_pt_utils import LengthGroupedSampler
 
-                model_input_name = self.processing_class.feature_extractor.model_input_names[0]
-                return LengthGroupedSampler(
-                    self.args.train_batch_size * self.args.gradient_accumulation_steps,
-                    dataset=train_dataset or self.train_dataset,
-                    lengths=self._train_lengths,
-                    model_input_name=model_input_name,
-                )
+                ds = train_dataset or self.train_dataset
+                if len(self._train_lengths) == len(ds):
+                    return LengthGroupedSampler(
+                        self.args.train_batch_size * self.args.gradient_accumulation_steps,
+                        dataset=ds,
+                        lengths=self._train_lengths,
+                    )
             return super()._get_train_sampler(train_dataset)
 
         def evaluate(self, eval_dataset=None, ignore_keys=None, metric_key_prefix="eval"):
+            if eval_dataset is not None or not self.eval_by_source:
+                return super().evaluate(
+                    eval_dataset=eval_dataset,
+                    ignore_keys=ignore_keys,
+                    metric_key_prefix=metric_key_prefix,
+                )
+
+            self._memory_tracker.start()
             metrics: dict[str, float] = {}
             source_wers: list[float] = []
             source_cers: list[float] = []
+            source_losses: list[float] = []
 
-            if eval_dataset is None and self.eval_by_source:
-                for source_name, src_ds in self.eval_by_source.items():
-                    src_metrics = super().evaluate(
-                        eval_dataset=src_ds,
-                        ignore_keys=ignore_keys,
-                        metric_key_prefix=f"val_{source_name}",
-                    )
-                    wer_key = f"val_{source_name}_wer"
-                    cer_key = f"val_{source_name}_cer"
-                    if wer_key in src_metrics:
-                        metrics[wer_key] = float(src_metrics[wer_key])
-                        source_wers.append(float(src_metrics[wer_key]))
-                    if cer_key in src_metrics:
-                        metrics[cer_key] = float(src_metrics[cer_key])
-                        source_cers.append(float(src_metrics[cer_key]))
-                if source_wers:
-                    macro_wer = float(sum(source_wers) / len(source_wers))
-                    macro_cer = float(sum(source_cers) / len(source_cers))
-                    metrics["val_macro_wer"] = macro_wer
-                    metrics["val_macro_cer"] = macro_cer
-                    metrics[f"{metric_key_prefix}_loss"] = float(
-                        src_metrics.get(f"val_{source_name}_loss", 0.0)
-                    )
-                    self.log(metrics)
-                    return metrics
+            for source_name, src_ds in self.eval_by_source.items():
+                dataloader = self.get_eval_dataloader(src_ds)
+                output = self.evaluation_loop(
+                    dataloader,
+                    description=f"Eval ({source_name})",
+                    prediction_loss_only=None,
+                    ignore_keys=ignore_keys,
+                    metric_key_prefix=f"val_{source_name}",
+                )
+                src_m = output.metrics
+                wer_k = f"val_{source_name}_wer"
+                cer_k = f"val_{source_name}_cer"
+                loss_k = f"val_{source_name}_loss"
+                if wer_k in src_m:
+                    val_w = float(src_m[wer_k])
+                    metrics[wer_k] = val_w
+                    metrics[f"{metric_key_prefix}_{wer_k}"] = val_w
+                    source_wers.append(val_w)
+                if cer_k in src_m:
+                    val_c = float(src_m[cer_k])
+                    metrics[cer_k] = val_c
+                    metrics[f"{metric_key_prefix}_{cer_k}"] = val_c
+                    source_cers.append(val_c)
+                if loss_k in src_m:
+                    val_l = float(src_m[loss_k])
+                    metrics[loss_k] = val_l
+                    source_losses.append(val_l)
 
-            return super().evaluate(
-                eval_dataset=eval_dataset,
-                ignore_keys=ignore_keys,
-                metric_key_prefix=metric_key_prefix,
+            if source_wers:
+                macro_wer = float(sum(source_wers) / len(source_wers))
+                metrics["val_macro_wer"] = macro_wer
+                metrics[f"{metric_key_prefix}_val_macro_wer"] = macro_wer
+            if source_cers:
+                macro_cer = float(sum(source_cers) / len(source_cers))
+                metrics["val_macro_cer"] = macro_cer
+                metrics[f"{metric_key_prefix}_val_macro_cer"] = macro_cer
+            if source_losses:
+                metrics[f"{metric_key_prefix}_loss"] = float(
+                    sum(source_losses) / len(source_losses)
+                )
+
+            self.log(metrics)
+            self.control = self.callback_handler.on_evaluate(
+                self.args, self.state, self.control, metrics
             )
+            self._memory_tracker.stop_and_update_metrics(metrics)
+            return metrics
 
     return DualSourceCTCTrainer
 
@@ -294,7 +329,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 
 def main(argv: list[str] | None = None) -> int:
-    from datasets import Audio, load_from_disk
+    from datasets import load_from_disk
     from transformers import Trainer
 
     args = parse_args(argv)
@@ -328,9 +363,8 @@ def main(argv: list[str] | None = None) -> int:
     train_ds = load_from_disk(str(train_path))
     val_ds = load_from_disk(str(val_path))
 
-    # Decode lazily via soundfile in transform_fn (avoids torchcodec dependency).
-    train_ds = train_ds.cast_column("audio", Audio(sampling_rate=16000, decode=False))
-    val_ds = val_ds.cast_column("audio", Audio(sampling_rate=16000, decode=False))
+    # Audio is stored as {bytes, path} WAV structs; decode lazily via soundfile
+    # in transform_fn (zero torchcodec dependency).
 
     if args.smoke_test:
         train_ds = _select_subset(train_ds, 100, seed=42)
@@ -343,10 +377,12 @@ def main(argv: list[str] | None = None) -> int:
         train_ds = _select_subset(train_ds, n_pilot, seed=42)
         print(f"[train] PILOT mode ({args.pilot_ratio:.2%}): train={len(train_ds)}")
 
-    # Pre-read duration_s for LengthGroupedSampler BEFORE set_transform hides it.
+    # Pre-read duration_s as integer milliseconds for LengthGroupedSampler
+    # BEFORE set_transform hides the raw columns.
+    use_group_by_length = bool(cfg.get("group_by_length", True))
     train_lengths = (
-        [float(x) for x in train_ds["duration_s"]]
-        if bool(cfg.get("group_by_length", True)) and "duration_s" in train_ds.column_names
+        [max(1, int(round(float(x) * 1000))) for x in train_ds["duration_s"]]
+        if use_group_by_length and "duration_s" in train_ds.column_names
         else None
     )
     eval_by_source = _split_val_by_source(val_ds)
@@ -376,16 +412,21 @@ def main(argv: list[str] | None = None) -> int:
         lr = float(cfg.get("lr_full", 4.0e-5))
 
     bf16, fp16 = pick_precision_flags()
+    num_epochs = float(cfg.get("epochs", 12))
+    steps_per_epoch = max(1, math.ceil(len(train_ds) / (per_device_bs * world_size * grad_accum)))
     max_steps = args.max_steps if args.max_steps is not None else (150 if args.smoke_test else -1)
+    total_steps = max_steps if max_steps > 0 else int(math.ceil(steps_per_epoch * num_epochs))
+    warmup_ratio = float(cfg.get("warmup_ratio", 0.1))
+
     eval_steps = 50 if args.smoke_test else int(cfg.get("eval_steps", 1000))
     save_steps = 50 if args.smoke_test else int(cfg.get("save_steps", 1000))
     logging_steps = 10 if args.smoke_test else 50
-    num_epochs = float(cfg.get("epochs", 12))
 
     print(
         f"[train] model_type={cfg['model_type']} tuning_mode={tuning_mode} "
         f"lr={lr} per_device_bs={per_device_bs} world_size={world_size} "
-        f"grad_accum={grad_accum} bf16={bf16} fp16={fp16} max_steps={max_steps}"
+        f"grad_accum={grad_accum} bf16={bf16} fp16={fp16} "
+        f"max_steps={max_steps} total_steps={total_steps} warmup_ratio={warmup_ratio}"
     )
 
     training_args_kwargs: dict[str, Any] = {
@@ -397,7 +438,6 @@ def main(argv: list[str] | None = None) -> int:
         "learning_rate": lr,
         "num_train_epochs": num_epochs,
         "max_steps": max_steps,
-        "warmup_ratio": float(cfg.get("warmup_ratio", 0.1)),
         "eval_strategy": "steps",
         "eval_steps": eval_steps,
         "save_strategy": "steps",
@@ -406,8 +446,6 @@ def main(argv: list[str] | None = None) -> int:
         "logging_steps": logging_steps,
         "bf16": bf16,
         "fp16": fp16,
-        "group_by_length": bool(cfg.get("group_by_length", True)),
-        "length_column_name": "duration_s",
         "dataloader_num_workers": 0 if args.smoke_test else 4,
         "remove_unused_columns": False,
         "load_best_model_at_end": True,
@@ -415,15 +453,19 @@ def main(argv: list[str] | None = None) -> int:
         "greater_is_better": False,
         "report_to": "none",
         "gradient_checkpointing": True,
+        "gradient_checkpointing_kwargs": {"use_reentrant": False},
         "ddp_find_unused_parameters": False if tuning_mode == "full" else True,
-        "save_safetensors": True,
     }
-    training_args = _build_training_args(training_args_kwargs)
+    training_args = _build_training_args(
+        training_args_kwargs,
+        total_steps=total_steps,
+        warmup_ratio=warmup_ratio,
+    )
 
     data_collator = DataCollatorCTCWithPadding(processor=processor, padding=True)
     compute_metrics = build_compute_metrics(processor)
 
-    trainer_cls = _build_trainer_cls()
+    trainer_cls = build_dual_source_trainer_cls()
     trainer_sig = inspect.signature(Trainer.__init__).parameters
     trainer_kwargs: dict[str, Any] = {
         "model": model,
@@ -434,6 +476,7 @@ def main(argv: list[str] | None = None) -> int:
         "eval_dataset": val_ds,
         "eval_by_source": eval_by_source,
         "train_lengths": train_lengths,
+        "use_group_by_length": use_group_by_length,
     }
     if "processing_class" in trainer_sig:
         trainer_kwargs["processing_class"] = processor
@@ -470,7 +513,11 @@ def main(argv: list[str] | None = None) -> int:
                 "run_name": run_name,
                 "tuning_mode": tuning_mode,
                 "train_metrics": dict(train_result.metrics),
-                "eval_metrics": {k: float(v) for k, v in final_metrics.items() if isinstance(v, (int, float))},
+                "eval_metrics": {
+                    k: float(v)
+                    for k, v in final_metrics.items()
+                    if isinstance(v, (int, float))
+                },
             },
             fh,
             indent=2,

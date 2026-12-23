@@ -77,8 +77,7 @@ def _load_test_items(test_dataset: str | Path) -> list[dict[str, Any]]:
         from datasets import Audio, load_from_disk
 
         ds = load_from_disk(str(path))
-        if "audio" in ds.column_names:
-            ds = ds.cast_column("audio", Audio(sampling_rate=16000, decode=False))
+        # Audio is stored as {bytes, path} WAV structs; decode via soundfile below.
         for row in ds:
             audio_val = row["audio"]
             if isinstance(audio_val, dict) and audio_val.get("array") is not None:
