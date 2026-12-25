@@ -1,0 +1,184 @@
+{
+    "fleurs_om_et": {
+        "repo": "google/fleurs",
+        "revision": "70bb2e84b976b7e960aa89f1c648e09c59f894dd",
+        "config": "om_et",
+        "split": "test",
+        "n_utterances": 41,
+        "reference_field": "raw_transcription",
+        "manifest_sha256": "a601207c5fe0b35d83067e510673d0ebd23a82c2bd8460fd180c1a4f580c339e",
+        "models": {
+            "mms": {
+                "headline": {
+                    "n_utterances": 41,
+                    "total_hours": 0.13,
+                    "wer": 63.99,
+                    "cer": 17.14,
+                    "sub_rate": 58.29,
+                    "del_rate": 3.85,
+                    "ins_rate": 1.84
+                },
+                "hudhaa_blind": {
+                    "n_utterances": 41,
+                    "total_hours": 0.13,
+                    "wer": 63.82,
+                    "cer": 17.07,
+                    "sub_rate": 58.12,
+                    "del_rate": 3.85,
+                    "ins_rate": 1.84
+                }
+            },
+            "buzzasr": {
+                "headline": {
+                    "n_utterances": 41,
+                    "total_hours": 0.13,
+                    "wer": 58.12,
+                    "cer": 17.72,
+                    "sub_rate": 49.25,
+                    "del_rate": 5.36,
+                    "ins_rate": 3.52
+                },
+                "hudhaa_blind": {
+                    "n_utterances": 41,
+                    "total_hours": 0.13,
+                    "wer": 57.62,
+                    "cer": 17.46,
+                    "sub_rate": 48.74,
+                    "del_rate": 5.36,
+                    "ins_rate": 3.52
+                }
+            },
+            "ethio-asr": {
+                "headline": {
+                    "n_utterances": 41,
+                    "total_hours": 0.13,
+                    "wer": 64.15,
+                    "cer": 17.44,
+                    "sub_rate": 56.45,
+                    "del_rate": 4.86,
+                    "ins_rate": 2.85
+                },
+                "hudhaa_blind": {
+                    "n_utterances": 41,
+                    "total_hours": 0.13,
+                    "wer": 63.99,
+                    "cer": 17.44,
+                    "sub_rate": 56.28,
+                    "del_rate": 4.86,
+                    "ins_rate": 2.85
+                }
+            },
+            "sunbird-whisper": {
+                "headline": {
+                    "n_utterances": 41,
+                    "total_hours": 0.13,
+                    "wer": 58.63,
+                    "cer": 16.89,
+                    "sub_rate": 52.26,
+                    "del_rate": 4.19,
+                    "ins_rate": 2.18
+                },
+                "hudhaa_blind": {
+                    "n_utterances": 41,
+                    "total_hours": 0.13,
+                    "wer": 58.12,
+                    "cer": 16.81,
+                    "sub_rate": 51.76,
+                    "del_rate": 4.19,
+                    "ins_rate": 2.18
+                }
+            }
+        }
+    },
+    "asr_africa_oromo": {
+        "repo": "asr-africa/ASRAfricaDataEfficiencyBenchmark",
+        "revision": "84010a8c974c8d1014a72bff7af5716b6d21cee9",
+        "config": "Oromo",
+        "split": "test",
+        "n_utterances": 1478,
+        "reference_field": "transcription",
+        "manifest_sha256": "3795d7f5bcc574b176f2c3403cc82115dfb6d0e0c9be3a784fc1018122f68c3c",
+        "models": {
+            "mms": {
+                "headline": {
+                    "n_utterances": 1478,
+                    "total_hours": 2.9937,
+                    "wer": 30.7,
+                    "cer": 6.83,
+                    "sub_rate": 24.6,
+                    "del_rate": 2.86,
+                    "ins_rate": 3.24
+                },
+                "hudhaa_blind": {
+                    "n_utterances": 1478,
+                    "total_hours": 2.9937,
+                    "wer": 30.59,
+                    "cer": 6.83,
+                    "sub_rate": 24.49,
+                    "del_rate": 2.86,
+                    "ins_rate": 3.24
+                }
+            },
+            "buzzasr": {
+                "headline": {
+                    "n_utterances": 1478,
+                    "total_hours": 2.9937,
+                    "wer": 53.31,
+                    "cer": 16.05,
+                    "sub_rate": 44.45,
+                    "del_rate": 4.88,
+                    "ins_rate": 3.98
+                },
+                "hudhaa_blind": {
+                    "n_utterances": 1478,
+                    "total_hours": 2.9937,
+                    "wer": 53.14,
+                    "cer": 15.93,
+                    "sub_rate": 44.27,
+                    "del_rate": 4.89,
+                    "ins_rate": 3.98
+                }
+            },
+            "ethio-asr": {
+                "headline": {
+                    "n_utterances": 1478,
+                    "total_hours": 2.9937,
+                    "wer": 25.26,
+                    "cer": 4.73,
+                    "sub_rate": 19.9,
+                    "del_rate": 2.52,
+                    "ins_rate": 2.85
+                },
+                "hudhaa_blind": {
+                    "n_utterances": 1478,
+                    "total_hours": 2.9937,
+                    "wer": 25.18,
+                    "cer": 4.72,
+                    "sub_rate": 19.81,
+                    "del_rate": 2.52,
+                    "ins_rate": 2.85
+                }
+            },
+            "sunbird-whisper": {
+                "headline": {
+                    "n_utterances": 1478,
+                    "total_hours": 2.9937,
+                    "wer": 20.3,
+                    "cer": 3.58,
+                    "sub_rate": 17.04,
+                    "del_rate": 1.34,
+                    "ins_rate": 1.92
+                },
+                "hudhaa_blind": {
+                    "n_utterances": 1478,
+                    "total_hours": 2.9937,
+                    "wer": 20.21,
+                    "cer": 3.58,
+                    "sub_rate": 16.95,
+                    "del_rate": 1.34,
+                    "ins_rate": 1.92
+                }
+            }
+        }
+    }
+}
