@@ -73,11 +73,15 @@ class AddisScribeAdapter(BaseASRAdapter):
         from nemo.collections.asr.models import ASRModel
 
         self.model = ASRModel.restore_from(checkpoint, map_location=torch.device(device))
-        self.model.set_inference_prompt("om-ET")
         self.model.eval()
 
     def transcribe(self, batch_audio):
-        decoded = self.model.transcribe(audio=batch_audio, batch_size=len(batch_audio), verbose=False)
+        decoded = self.model.transcribe(
+            audio=batch_audio,
+            batch_size=len(batch_audio),
+            target_lang="om-ET",
+            verbose=False,
+        )
         return [(item if isinstance(item, str) else item.text).strip() for item in decoded]
 
 
