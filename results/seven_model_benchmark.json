@@ -1,0 +1,418 @@
+{
+  "models": {
+    "hohe-oromo": {
+      "checkpoint": "snapwre/hohe-asr-afaan-oromo",
+      "revision": "76d49799fb2ee6e42c1334d9396da8be486574c9",
+      "decoding": "greedy CTC"
+    },
+    "hnde-whisper-small": {
+      "checkpoint": "HNDE/afaan-oromo-whisper-small",
+      "revision": "167b2967ada4a094144d09bf474c5644e5ed17fc",
+      "decoding": "greedy Whisper, 30-second input chunks"
+    },
+    "addis-scribe-oromo": {
+      "checkpoint": "addisai/addis-scribe-oromo-streaming",
+      "revision": "75d604dfd2cd4e9b03665e017a9126112881cd4d",
+      "decoding": "whole-file NeMo, om-ET prompt"
+    }
+  },
+  "datasets": {
+    "sagalee_v2": {
+      "n_utterances": 1177,
+      "manifest_sha256": "692b78e39bf5195e7f32286b00fb2a39ff56049e2b733c6ede7038c1c7bc7434",
+      "models": {
+        "hohe-oromo": {
+          "headline": {
+            "n_utterances": 1177,
+            "total_hours": 2.4083,
+            "wer": 32.11,
+            "cer": 8.37,
+            "sub_rate": 25.8,
+            "del_rate": 3.64,
+            "ins_rate": 2.66
+          },
+          "hudhaa_blind": {
+            "n_utterances": 1177,
+            "total_hours": 2.4083,
+            "wer": 32.02,
+            "cer": 8.34,
+            "sub_rate": 25.72,
+            "del_rate": 3.64,
+            "ins_rate": 2.66
+          }
+        },
+        "hnde-whisper-small": {
+          "headline": {
+            "n_utterances": 1177,
+            "total_hours": 2.4083,
+            "wer": 12.82,
+            "cer": 2.53,
+            "sub_rate": 10.62,
+            "del_rate": 1.13,
+            "ins_rate": 1.08
+          },
+          "hudhaa_blind": {
+            "n_utterances": 1177,
+            "total_hours": 2.4083,
+            "wer": 12.74,
+            "cer": 2.51,
+            "sub_rate": 10.54,
+            "del_rate": 1.13,
+            "ins_rate": 1.08
+          }
+        },
+        "addis-scribe-oromo": {
+          "headline": {
+            "n_utterances": 1177,
+            "total_hours": 2.4083,
+            "wer": 17.83,
+            "cer": 3.72,
+            "sub_rate": 14.55,
+            "del_rate": 1.75,
+            "ins_rate": 1.54
+          },
+          "hudhaa_blind": {
+            "n_utterances": 1177,
+            "total_hours": 2.4083,
+            "wer": 17.75,
+            "cer": 3.71,
+            "sub_rate": 14.46,
+            "del_rate": 1.75,
+            "ins_rate": 1.54
+          }
+        }
+      }
+    },
+    "waxal_v2": {
+      "n_utterances": 3773,
+      "manifest_sha256": "b925aaf0f93f60a1bd1507d52296e929ac79ec73f84b4a4938f23c48bcd2ed87",
+      "models": {
+        "hohe-oromo": {
+          "headline": {
+            "n_utterances": 3773,
+            "total_hours": 18.2243,
+            "wer": 22.99,
+            "cer": 5.57,
+            "sub_rate": 19.02,
+            "del_rate": 2.04,
+            "ins_rate": 1.93
+          },
+          "hudhaa_blind": {
+            "n_utterances": 3773,
+            "total_hours": 18.2243,
+            "wer": 22.9,
+            "cer": 5.55,
+            "sub_rate": 18.93,
+            "del_rate": 2.04,
+            "ins_rate": 1.93
+          }
+        },
+        "hnde-whisper-small": {
+          "headline": {
+            "n_utterances": 3773,
+            "total_hours": 18.2243,
+            "wer": 33.91,
+            "cer": 8.61,
+            "sub_rate": 27.18,
+            "del_rate": 4.3,
+            "ins_rate": 2.44
+          },
+          "hudhaa_blind": {
+            "n_utterances": 3773,
+            "total_hours": 18.2243,
+            "wer": 33.84,
+            "cer": 8.57,
+            "sub_rate": 27.11,
+            "del_rate": 4.3,
+            "ins_rate": 2.44
+          }
+        },
+        "addis-scribe-oromo": {
+          "headline": {
+            "n_utterances": 3773,
+            "total_hours": 18.2243,
+            "wer": 20.84,
+            "cer": 5.6,
+            "sub_rate": 16.67,
+            "del_rate": 1.82,
+            "ins_rate": 2.34
+          },
+          "hudhaa_blind": {
+            "n_utterances": 3773,
+            "total_hours": 18.2243,
+            "wer": 20.77,
+            "cer": 5.58,
+            "sub_rate": 16.61,
+            "del_rate": 1.82,
+            "ins_rate": 2.34
+          }
+        }
+      }
+    },
+    "afri2universal_orm_dev": {
+      "n_utterances": 74,
+      "manifest_sha256": "73dca303d711a174b600e26d004f9e4fca58dbc96fa071ac59e8d8b57bc8bcae",
+      "models": {
+        "hohe-oromo": {
+          "headline": {
+            "n_utterances": 74,
+            "total_hours": 0.2391,
+            "wer": 43.16,
+            "cer": 20.88,
+            "sub_rate": 22.93,
+            "del_rate": 8.51,
+            "ins_rate": 11.71
+          },
+          "hudhaa_blind": {
+            "n_utterances": 74,
+            "total_hours": 0.2391,
+            "wer": 43.09,
+            "cer": 21.01,
+            "sub_rate": 22.87,
+            "del_rate": 8.51,
+            "ins_rate": 11.71
+          }
+        },
+        "hnde-whisper-small": {
+          "headline": {
+            "n_utterances": 74,
+            "total_hours": 0.2391,
+            "wer": 42.29,
+            "cer": 20.5,
+            "sub_rate": 20.35,
+            "del_rate": 9.37,
+            "ins_rate": 12.58
+          },
+          "hudhaa_blind": {
+            "n_utterances": 74,
+            "total_hours": 0.2391,
+            "wer": 42.23,
+            "cer": 20.58,
+            "sub_rate": 20.28,
+            "del_rate": 9.37,
+            "ins_rate": 12.58
+          }
+        },
+        "addis-scribe-oromo": {
+          "headline": {
+            "n_utterances": 74,
+            "total_hours": 0.2391,
+            "wer": 38.16,
+            "cer": 23.33,
+            "sub_rate": 17.2,
+            "del_rate": 7.64,
+            "ins_rate": 13.32
+          },
+          "hudhaa_blind": {
+            "n_utterances": 74,
+            "total_hours": 0.2391,
+            "wer": 38.16,
+            "cer": 23.48,
+            "sub_rate": 17.2,
+            "del_rate": 7.64,
+            "ins_rate": 13.32
+          }
+        }
+      }
+    },
+    "snapwre_orm_test": {
+      "n_utterances": 316,
+      "manifest_sha256": "28d3e37cffd3c8578742d55ef2084292e9ca071079cfabb8306d80b6a10dfc5f",
+      "models": {
+        "hohe-oromo": {
+          "headline": {
+            "n_utterances": 316,
+            "total_hours": 0.8529,
+            "wer": 45.12,
+            "cer": 12.02,
+            "sub_rate": 36.07,
+            "del_rate": 5.78,
+            "ins_rate": 3.26
+          },
+          "hudhaa_blind": {
+            "n_utterances": 316,
+            "total_hours": 0.8529,
+            "wer": 45.0,
+            "cer": 11.92,
+            "sub_rate": 35.95,
+            "del_rate": 5.78,
+            "ins_rate": 3.26
+          }
+        },
+        "hnde-whisper-small": {
+          "headline": {
+            "n_utterances": 316,
+            "total_hours": 0.8529,
+            "wer": 42.55,
+            "cer": 10.66,
+            "sub_rate": 34.77,
+            "del_rate": 3.41,
+            "ins_rate": 4.37
+          },
+          "hudhaa_blind": {
+            "n_utterances": 316,
+            "total_hours": 0.8529,
+            "wer": 42.36,
+            "cer": 10.56,
+            "sub_rate": 34.58,
+            "del_rate": 3.41,
+            "ins_rate": 4.37
+          }
+        },
+        "addis-scribe-oromo": {
+          "headline": {
+            "n_utterances": 316,
+            "total_hours": 0.8529,
+            "wer": 29.28,
+            "cer": 7.67,
+            "sub_rate": 23.35,
+            "del_rate": 3.16,
+            "ins_rate": 2.77
+          },
+          "hudhaa_blind": {
+            "n_utterances": 316,
+            "total_hours": 0.8529,
+            "wer": 29.08,
+            "cer": 7.61,
+            "sub_rate": 23.16,
+            "del_rate": 3.16,
+            "ins_rate": 2.77
+          }
+        }
+      }
+    },
+    "fleurs_om_et": {
+      "n_utterances": 41,
+      "manifest_sha256": "a601207c5fe0b35d83067e510673d0ebd23a82c2bd8460fd180c1a4f580c339e",
+      "models": {
+        "hohe-oromo": {
+          "headline": {
+            "n_utterances": 41,
+            "total_hours": 0.13,
+            "wer": 64.66,
+            "cer": 17.51,
+            "sub_rate": 58.12,
+            "del_rate": 4.69,
+            "ins_rate": 1.84
+          },
+          "hudhaa_blind": {
+            "n_utterances": 41,
+            "total_hours": 0.13,
+            "wer": 64.49,
+            "cer": 17.46,
+            "sub_rate": 57.96,
+            "del_rate": 4.69,
+            "ins_rate": 1.84
+          }
+        },
+        "hnde-whisper-small": {
+          "headline": {
+            "n_utterances": 41,
+            "total_hours": 0.13,
+            "wer": 64.32,
+            "cer": 17.51,
+            "sub_rate": 55.95,
+            "del_rate": 3.85,
+            "ins_rate": 4.52
+          },
+          "hudhaa_blind": {
+            "n_utterances": 41,
+            "total_hours": 0.13,
+            "wer": 64.32,
+            "cer": 17.44,
+            "sub_rate": 55.95,
+            "del_rate": 3.85,
+            "ins_rate": 4.52
+          }
+        },
+        "addis-scribe-oromo": {
+          "headline": {
+            "n_utterances": 41,
+            "total_hours": 0.13,
+            "wer": 58.29,
+            "cer": 17.34,
+            "sub_rate": 51.09,
+            "del_rate": 4.52,
+            "ins_rate": 2.68
+          },
+          "hudhaa_blind": {
+            "n_utterances": 41,
+            "total_hours": 0.13,
+            "wer": 58.12,
+            "cer": 17.28,
+            "sub_rate": 50.92,
+            "del_rate": 4.52,
+            "ins_rate": 2.68
+          }
+        }
+      }
+    },
+    "asr_africa_oromo": {
+      "n_utterances": 1478,
+      "manifest_sha256": "3795d7f5bcc574b176f2c3403cc82115dfb6d0e0c9be3a784fc1018122f68c3c",
+      "models": {
+        "hohe-oromo": {
+          "headline": {
+            "n_utterances": 1478,
+            "total_hours": 2.9937,
+            "wer": 23.13,
+            "cer": 5.43,
+            "sub_rate": 18.82,
+            "del_rate": 2.94,
+            "ins_rate": 1.37
+          },
+          "hudhaa_blind": {
+            "n_utterances": 1478,
+            "total_hours": 2.9937,
+            "wer": 23.02,
+            "cer": 5.43,
+            "sub_rate": 18.71,
+            "del_rate": 2.94,
+            "ins_rate": 1.37
+          }
+        },
+        "hnde-whisper-small": {
+          "headline": {
+            "n_utterances": 1478,
+            "total_hours": 2.9937,
+            "wer": 24.71,
+            "cer": 6.46,
+            "sub_rate": 20.14,
+            "del_rate": 3.42,
+            "ins_rate": 1.15
+          },
+          "hudhaa_blind": {
+            "n_utterances": 1478,
+            "total_hours": 2.9937,
+            "wer": 24.65,
+            "cer": 6.46,
+            "sub_rate": 20.08,
+            "del_rate": 3.42,
+            "ins_rate": 1.15
+          }
+        },
+        "addis-scribe-oromo": {
+          "headline": {
+            "n_utterances": 1478,
+            "total_hours": 2.9937,
+            "wer": 11.13,
+            "cer": 1.86,
+            "sub_rate": 9.66,
+            "del_rate": 0.76,
+            "ins_rate": 0.7
+          },
+          "hudhaa_blind": {
+            "n_utterances": 1478,
+            "total_hours": 2.9937,
+            "wer": 11.07,
+            "cer": 1.86,
+            "sub_rate": 9.61,
+            "del_rate": 0.76,
+            "ins_rate": 0.7
+          }
+        }
+      }
+    }
+  },
+  "pending": []
+}
