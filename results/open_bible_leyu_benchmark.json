@@ -1,0 +1,655 @@
+{
+  "open_bible": {
+    "manifest": {
+      "repo": "AfriSpeech/open-bible-speech-african",
+      "revision": "11c4c85fe67dfd9b4ba2942b1fc53b97f99c0e1e",
+      "split": "test",
+      "files": [
+        "Oromo/test-00000-of-00002.parquet",
+        "Oromo/test-00001-of-00002.parquet"
+      ],
+      "expected_rows": 1521,
+      "expected_speakers": 2,
+      "manifest_sha256": "0039e8d1df9aa51ef5996e080213d907f062fb094fcb8b3051ca82037c12bf98",
+      "smoke_sha256": "a7f2920166389dae4d2c3cefdfd58e0efb6d93bd048928207a1ad80db2ab68f7",
+      "rows": 1521,
+      "hours": 5.0133,
+      "speaker_rows": {
+        "SPEAKER_00": 739,
+        "SPEAKER_01": 782
+      },
+      "max_duration_sec": 29.8023,
+      "clips_over_30s": 0,
+      "max_published_duration_delta_sec": 0.005,
+      "duplicate_decoded_wav_rows": 0,
+      "exclusions": [],
+      "smoke_rows": 4
+    },
+    "models": {
+      "mms": {
+        "run": {
+          "model_revision": "3d33597edbdaaba14a8e858e2c8caa76e3cec0cd",
+          "manifest_sha256": "0039e8d1df9aa51ef5996e080213d907f062fb094fcb8b3051ca82037c12bf98",
+          "phase": "full",
+          "batch_size": 1,
+          "split_long_whisper": false
+        },
+        "overall": {
+          "n_utterances": 1521,
+          "total_hours": 5.0133,
+          "wer": 19.84,
+          "cer": 3.93,
+          "sub_rate": 14.99,
+          "del_rate": 3.71,
+          "ins_rate": 1.14
+        },
+        "speaker_id": {
+          "SPEAKER_00": {
+            "n_utterances": 739,
+            "total_hours": 2.6764,
+            "wer": 21.34,
+            "cer": 4.24,
+            "sub_rate": 16.66,
+            "del_rate": 3.53,
+            "ins_rate": 1.15
+          },
+          "SPEAKER_01": {
+            "n_utterances": 782,
+            "total_hours": 2.3369,
+            "wer": 18.15,
+            "cer": 3.56,
+            "sub_rate": 13.11,
+            "del_rate": 3.92,
+            "ins_rate": 1.13
+          }
+        }
+      },
+      "buzzasr": {
+        "run": {
+          "model_revision": "f818f15529ac2384c737a0278587c1a126c28f40",
+          "manifest_sha256": "0039e8d1df9aa51ef5996e080213d907f062fb094fcb8b3051ca82037c12bf98",
+          "phase": "full",
+          "batch_size": 1,
+          "split_long_whisper": true
+        },
+        "overall": {
+          "n_utterances": 1521,
+          "total_hours": 5.0133,
+          "wer": 53.68,
+          "cer": 16.88,
+          "sub_rate": 42.83,
+          "del_rate": 8.43,
+          "ins_rate": 2.42
+        },
+        "speaker_id": {
+          "SPEAKER_00": {
+            "n_utterances": 739,
+            "total_hours": 2.6764,
+            "wer": 53.7,
+            "cer": 17.24,
+            "sub_rate": 43.14,
+            "del_rate": 8.3,
+            "ins_rate": 2.26
+          },
+          "SPEAKER_01": {
+            "n_utterances": 782,
+            "total_hours": 2.3369,
+            "wer": 53.65,
+            "cer": 16.47,
+            "sub_rate": 42.49,
+            "del_rate": 8.57,
+            "ins_rate": 2.6
+          }
+        }
+      },
+      "ethio-asr": {
+        "run": {
+          "model_revision": "9b1074af92478ee9146fb46bc9296a36b4ea6f77",
+          "manifest_sha256": "0039e8d1df9aa51ef5996e080213d907f062fb094fcb8b3051ca82037c12bf98",
+          "phase": "full",
+          "batch_size": 1,
+          "split_long_whisper": false
+        },
+        "overall": {
+          "n_utterances": 1521,
+          "total_hours": 5.0133,
+          "wer": 23.66,
+          "cer": 4.4,
+          "sub_rate": 17.57,
+          "del_rate": 5.35,
+          "ins_rate": 0.75
+        },
+        "speaker_id": {
+          "SPEAKER_00": {
+            "n_utterances": 739,
+            "total_hours": 2.6764,
+            "wer": 24.36,
+            "cer": 4.42,
+            "sub_rate": 18.82,
+            "del_rate": 4.77,
+            "ins_rate": 0.78
+          },
+          "SPEAKER_01": {
+            "n_utterances": 782,
+            "total_hours": 2.3369,
+            "wer": 22.87,
+            "cer": 4.38,
+            "sub_rate": 16.15,
+            "del_rate": 6.0,
+            "ins_rate": 0.72
+          }
+        }
+      },
+      "sunbird-whisper": {
+        "run": {
+          "model_revision": "4e00d590f0d7c3075d1fff933a410ad2a3f1218d",
+          "manifest_sha256": "0039e8d1df9aa51ef5996e080213d907f062fb094fcb8b3051ca82037c12bf98",
+          "phase": "full",
+          "batch_size": 1,
+          "split_long_whisper": true
+        },
+        "overall": {
+          "n_utterances": 1521,
+          "total_hours": 5.0133,
+          "wer": 22.54,
+          "cer": 4.5,
+          "sub_rate": 16.96,
+          "del_rate": 4.52,
+          "ins_rate": 1.06
+        },
+        "speaker_id": {
+          "SPEAKER_00": {
+            "n_utterances": 739,
+            "total_hours": 2.6764,
+            "wer": 21.81,
+            "cer": 4.26,
+            "sub_rate": 16.95,
+            "del_rate": 3.82,
+            "ins_rate": 1.05
+          },
+          "SPEAKER_01": {
+            "n_utterances": 782,
+            "total_hours": 2.3369,
+            "wer": 23.36,
+            "cer": 4.77,
+            "sub_rate": 16.98,
+            "del_rate": 5.3,
+            "ins_rate": 1.08
+          }
+        }
+      },
+      "hnde-whisper-small": {
+        "run": {
+          "model_revision": "167b2967ada4a094144d09bf474c5644e5ed17fc",
+          "manifest_sha256": "0039e8d1df9aa51ef5996e080213d907f062fb094fcb8b3051ca82037c12bf98",
+          "phase": "full",
+          "batch_size": 1,
+          "split_long_whisper": false
+        },
+        "overall": {
+          "n_utterances": 1521,
+          "total_hours": 5.0133,
+          "wer": 25.06,
+          "cer": 5.35,
+          "sub_rate": 18.18,
+          "del_rate": 5.64,
+          "ins_rate": 1.24
+        },
+        "speaker_id": {
+          "SPEAKER_00": {
+            "n_utterances": 739,
+            "total_hours": 2.6764,
+            "wer": 25.04,
+            "cer": 5.32,
+            "sub_rate": 18.68,
+            "del_rate": 5.09,
+            "ins_rate": 1.27
+          },
+          "SPEAKER_01": {
+            "n_utterances": 782,
+            "total_hours": 2.3369,
+            "wer": 25.08,
+            "cer": 5.39,
+            "sub_rate": 17.61,
+            "del_rate": 6.25,
+            "ins_rate": 1.22
+          }
+        }
+      },
+      "hohe-oromo": {
+        "run": {
+          "model_revision": "76d49799fb2ee6e42c1334d9396da8be486574c9",
+          "manifest_sha256": "0039e8d1df9aa51ef5996e080213d907f062fb094fcb8b3051ca82037c12bf98",
+          "phase": "full",
+          "batch_size": 1,
+          "split_long_whisper": false
+        },
+        "overall": {
+          "n_utterances": 1521,
+          "total_hours": 5.0133,
+          "wer": 24.88,
+          "cer": 4.55,
+          "sub_rate": 17.77,
+          "del_rate": 6.59,
+          "ins_rate": 0.51
+        },
+        "speaker_id": {
+          "SPEAKER_00": {
+            "n_utterances": 739,
+            "total_hours": 2.6764,
+            "wer": 25.96,
+            "cer": 4.77,
+            "sub_rate": 19.36,
+            "del_rate": 6.08,
+            "ins_rate": 0.52
+          },
+          "SPEAKER_01": {
+            "n_utterances": 782,
+            "total_hours": 2.3369,
+            "wer": 23.66,
+            "cer": 4.3,
+            "sub_rate": 15.98,
+            "del_rate": 7.18,
+            "ins_rate": 0.51
+          }
+        }
+      },
+      "addis-scribe-oromo": {
+        "run": {
+          "model_revision": "75d604dfd2cd4e9b03665e017a9126112881cd4d",
+          "manifest_sha256": "0039e8d1df9aa51ef5996e080213d907f062fb094fcb8b3051ca82037c12bf98",
+          "phase": "full",
+          "batch_size": 1,
+          "split_long_whisper": false
+        },
+        "overall": {
+          "n_utterances": 1521,
+          "total_hours": 5.0133,
+          "wer": 16.27,
+          "cer": 3.7,
+          "sub_rate": 11.78,
+          "del_rate": 3.66,
+          "ins_rate": 0.82
+        },
+        "speaker_id": {
+          "SPEAKER_00": {
+            "n_utterances": 739,
+            "total_hours": 2.6764,
+            "wer": 15.45,
+            "cer": 3.45,
+            "sub_rate": 11.72,
+            "del_rate": 2.92,
+            "ins_rate": 0.81
+          },
+          "SPEAKER_01": {
+            "n_utterances": 782,
+            "total_hours": 2.3369,
+            "wer": 17.18,
+            "cer": 3.98,
+            "sub_rate": 11.86,
+            "del_rate": 4.5,
+            "ins_rate": 0.82
+          }
+        }
+      }
+    }
+  },
+  "leyu": {
+    "manifest": {
+      "repo": "LeyuCompetition/benji-ethiopian-languages-speech-dataset",
+      "revision": "2ad2b09430edff446156fd5ad227251a632c6a16",
+      "split": "train, Oromo only",
+      "files": [
+        "data/train-om.parquet"
+      ],
+      "expected_rows": 386,
+      "expected_speakers": 3,
+      "manifest_sha256": "16913ddbc279019127ec6c84cf724f7d8ad61014b322665611a58f2fe3d19d47",
+      "smoke_sha256": "cc33fd5461f7fcae83e6401fe05bc20fd9177af03e17588cde9a7359638ecb43",
+      "rows": 386,
+      "hours": 2.6929,
+      "speaker_rows": {
+        "573e661d-6517-4ea3-814a-72698596e1f8": 48,
+        "587ad122-44cd-473c-a9b4-a7fc2b7cce05": 230,
+        "8928b321-5ef5-499a-8347-6c1b833fb05f": 108
+      },
+      "max_duration_sec": 59.136,
+      "clips_over_30s": 104,
+      "max_published_duration_delta_sec": null,
+      "duplicate_decoded_wav_rows": 0,
+      "exclusions": [],
+      "smoke_rows": 6
+    },
+    "models": {
+      "mms": {
+        "run": {
+          "model_revision": "3d33597edbdaaba14a8e858e2c8caa76e3cec0cd",
+          "manifest_sha256": "16913ddbc279019127ec6c84cf724f7d8ad61014b322665611a58f2fe3d19d47",
+          "phase": "full",
+          "batch_size": 1,
+          "split_long_whisper": false
+        },
+        "overall": {
+          "n_utterances": 386,
+          "total_hours": 2.6929,
+          "wer": 35.19,
+          "cer": 7.98,
+          "sub_rate": 31.18,
+          "del_rate": 3.37,
+          "ins_rate": 0.65
+        },
+        "speaker_id": {
+          "573e661d-6517-4ea3-814a-72698596e1f8": {
+            "n_utterances": 48,
+            "total_hours": 0.3721,
+            "wer": 41.62,
+            "cer": 13.89,
+            "sub_rate": 34.19,
+            "del_rate": 6.87,
+            "ins_rate": 0.56
+          },
+          "8928b321-5ef5-499a-8347-6c1b833fb05f": {
+            "n_utterances": 108,
+            "total_hours": 1.1155,
+            "wer": 46.65,
+            "cer": 10.25,
+            "sub_rate": 43.79,
+            "del_rate": 2.26,
+            "ins_rate": 0.59
+          },
+          "587ad122-44cd-473c-a9b4-a7fc2b7cce05": {
+            "n_utterances": 230,
+            "total_hours": 1.2053,
+            "wer": 28.28,
+            "cer": 5.66,
+            "sub_rate": 24.39,
+            "del_rate": 3.19,
+            "ins_rate": 0.69
+          }
+        }
+      },
+      "buzzasr": {
+        "run": {
+          "model_revision": "f818f15529ac2384c737a0278587c1a126c28f40",
+          "manifest_sha256": "16913ddbc279019127ec6c84cf724f7d8ad61014b322665611a58f2fe3d19d47",
+          "phase": "full",
+          "batch_size": 1,
+          "split_long_whisper": true
+        },
+        "overall": {
+          "n_utterances": 386,
+          "total_hours": 2.6929,
+          "wer": 44.16,
+          "cer": 13.08,
+          "sub_rate": 37.18,
+          "del_rate": 5.46,
+          "ins_rate": 1.53
+        },
+        "speaker_id": {
+          "573e661d-6517-4ea3-814a-72698596e1f8": {
+            "n_utterances": 48,
+            "total_hours": 0.3721,
+            "wer": 49.24,
+            "cer": 18.51,
+            "sub_rate": 39.24,
+            "del_rate": 8.28,
+            "ins_rate": 1.72
+          },
+          "8928b321-5ef5-499a-8347-6c1b833fb05f": {
+            "n_utterances": 108,
+            "total_hours": 1.1155,
+            "wer": 47.62,
+            "cer": 14.38,
+            "sub_rate": 40.73,
+            "del_rate": 4.57,
+            "ins_rate": 2.33
+          },
+          "587ad122-44cd-473c-a9b4-a7fc2b7cce05": {
+            "n_utterances": 230,
+            "total_hours": 1.2053,
+            "wer": 41.43,
+            "cer": 11.33,
+            "sub_rate": 35.02,
+            "del_rate": 5.31,
+            "ins_rate": 1.1
+          }
+        }
+      },
+      "ethio-asr": {
+        "run": {
+          "model_revision": "9b1074af92478ee9146fb46bc9296a36b4ea6f77",
+          "manifest_sha256": "16913ddbc279019127ec6c84cf724f7d8ad61014b322665611a58f2fe3d19d47",
+          "phase": "full",
+          "batch_size": 1,
+          "split_long_whisper": false
+        },
+        "overall": {
+          "n_utterances": 386,
+          "total_hours": 2.6929,
+          "wer": 29.8,
+          "cer": 6.71,
+          "sub_rate": 25.79,
+          "del_rate": 3.56,
+          "ins_rate": 0.44
+        },
+        "speaker_id": {
+          "573e661d-6517-4ea3-814a-72698596e1f8": {
+            "n_utterances": 48,
+            "total_hours": 0.3721,
+            "wer": 36.36,
+            "cer": 12.47,
+            "sub_rate": 29.95,
+            "del_rate": 5.91,
+            "ins_rate": 0.51
+          },
+          "8928b321-5ef5-499a-8347-6c1b833fb05f": {
+            "n_utterances": 108,
+            "total_hours": 1.1155,
+            "wer": 40.33,
+            "cer": 8.95,
+            "sub_rate": 37.51,
+            "del_rate": 2.26,
+            "ins_rate": 0.55
+          },
+          "587ad122-44cd-473c-a9b4-a7fc2b7cce05": {
+            "n_utterances": 230,
+            "total_hours": 1.2053,
+            "wer": 23.31,
+            "cer": 4.44,
+            "sub_rate": 19.22,
+            "del_rate": 3.72,
+            "ins_rate": 0.37
+          }
+        }
+      },
+      "sunbird-whisper": {
+        "run": {
+          "model_revision": "4e00d590f0d7c3075d1fff933a410ad2a3f1218d",
+          "manifest_sha256": "16913ddbc279019127ec6c84cf724f7d8ad61014b322665611a58f2fe3d19d47",
+          "phase": "full",
+          "batch_size": 1,
+          "split_long_whisper": true
+        },
+        "overall": {
+          "n_utterances": 386,
+          "total_hours": 2.6929,
+          "wer": 29.84,
+          "cer": 7.57,
+          "sub_rate": 26.13,
+          "del_rate": 2.52,
+          "ins_rate": 1.19
+        },
+        "speaker_id": {
+          "573e661d-6517-4ea3-814a-72698596e1f8": {
+            "n_utterances": 48,
+            "total_hours": 0.3721,
+            "wer": 38.79,
+            "cer": 13.96,
+            "sub_rate": 31.46,
+            "del_rate": 5.56,
+            "ins_rate": 1.77
+          },
+          "8928b321-5ef5-499a-8347-6c1b833fb05f": {
+            "n_utterances": 108,
+            "total_hours": 1.1155,
+            "wer": 40.75,
+            "cer": 10.58,
+            "sub_rate": 37.28,
+            "del_rate": 1.37,
+            "ins_rate": 2.09
+          },
+          "587ad122-44cd-473c-a9b4-a7fc2b7cce05": {
+            "n_utterances": 230,
+            "total_hours": 1.2053,
+            "wer": 22.68,
+            "cer": 4.79,
+            "sub_rate": 19.59,
+            "del_rate": 2.46,
+            "ins_rate": 0.63
+          }
+        }
+      },
+      "hnde-whisper-small": {
+        "run": {
+          "model_revision": "167b2967ada4a094144d09bf474c5644e5ed17fc",
+          "manifest_sha256": "16913ddbc279019127ec6c84cf724f7d8ad61014b322665611a58f2fe3d19d47",
+          "phase": "full",
+          "batch_size": 1,
+          "split_long_whisper": false
+        },
+        "overall": {
+          "n_utterances": 386,
+          "total_hours": 2.6929,
+          "wer": 30.75,
+          "cer": 7.53,
+          "sub_rate": 26.16,
+          "del_rate": 4.05,
+          "ins_rate": 0.55
+        },
+        "speaker_id": {
+          "573e661d-6517-4ea3-814a-72698596e1f8": {
+            "n_utterances": 48,
+            "total_hours": 0.3721,
+            "wer": 38.94,
+            "cer": 13.17,
+            "sub_rate": 31.97,
+            "del_rate": 6.52,
+            "ins_rate": 0.45
+          },
+          "8928b321-5ef5-499a-8347-6c1b833fb05f": {
+            "n_utterances": 108,
+            "total_hours": 1.1155,
+            "wer": 41.81,
+            "cer": 9.91,
+            "sub_rate": 37.47,
+            "del_rate": 3.47,
+            "ins_rate": 0.87
+          },
+          "587ad122-44cd-473c-a9b4-a7fc2b7cce05": {
+            "n_utterances": 230,
+            "total_hours": 1.2053,
+            "wer": 23.68,
+            "cer": 5.22,
+            "sub_rate": 19.44,
+            "del_rate": 3.82,
+            "ins_rate": 0.41
+          }
+        }
+      },
+      "hohe-oromo": {
+        "run": {
+          "model_revision": "76d49799fb2ee6e42c1334d9396da8be486574c9",
+          "manifest_sha256": "16913ddbc279019127ec6c84cf724f7d8ad61014b322665611a58f2fe3d19d47",
+          "phase": "full",
+          "batch_size": 1,
+          "split_long_whisper": false
+        },
+        "overall": {
+          "n_utterances": 386,
+          "total_hours": 2.6929,
+          "wer": 29.17,
+          "cer": 6.76,
+          "sub_rate": 26.09,
+          "del_rate": 2.54,
+          "ins_rate": 0.54
+        },
+        "speaker_id": {
+          "573e661d-6517-4ea3-814a-72698596e1f8": {
+            "n_utterances": 48,
+            "total_hours": 0.3721,
+            "wer": 36.67,
+            "cer": 12.47,
+            "sub_rate": 30.15,
+            "del_rate": 6.16,
+            "ins_rate": 0.35
+          },
+          "8928b321-5ef5-499a-8347-6c1b833fb05f": {
+            "n_utterances": 108,
+            "total_hours": 1.1155,
+            "wer": 40.9,
+            "cer": 8.98,
+            "sub_rate": 38.38,
+            "del_rate": 1.99,
+            "ins_rate": 0.53
+          },
+          "587ad122-44cd-473c-a9b4-a7fc2b7cce05": {
+            "n_utterances": 230,
+            "total_hours": 1.2053,
+            "wer": 21.91,
+            "cer": 4.51,
+            "sub_rate": 19.26,
+            "del_rate": 2.08,
+            "ins_rate": 0.58
+          }
+        }
+      },
+      "addis-scribe-oromo": {
+        "run": {
+          "model_revision": "75d604dfd2cd4e9b03665e017a9126112881cd4d",
+          "manifest_sha256": "16913ddbc279019127ec6c84cf724f7d8ad61014b322665611a58f2fe3d19d47",
+          "phase": "full",
+          "batch_size": 1,
+          "split_long_whisper": false
+        },
+        "overall": {
+          "n_utterances": 386,
+          "total_hours": 2.6929,
+          "wer": 26.35,
+          "cer": 6.46,
+          "sub_rate": 22.53,
+          "del_rate": 3.43,
+          "ins_rate": 0.38
+        },
+        "speaker_id": {
+          "573e661d-6517-4ea3-814a-72698596e1f8": {
+            "n_utterances": 48,
+            "total_hours": 0.3721,
+            "wer": 34.29,
+            "cer": 12.42,
+            "sub_rate": 27.68,
+            "del_rate": 6.36,
+            "ins_rate": 0.25
+          },
+          "8928b321-5ef5-499a-8347-6c1b833fb05f": {
+            "n_utterances": 108,
+            "total_hours": 1.1155,
+            "wer": 36.03,
+            "cer": 8.64,
+            "sub_rate": 32.57,
+            "del_rate": 2.88,
+            "ins_rate": 0.59
+          },
+          "587ad122-44cd-473c-a9b4-a7fc2b7cce05": {
+            "n_utterances": 230,
+            "total_hours": 1.2053,
+            "wer": 19.99,
+            "cer": 4.17,
+            "sub_rate": 16.58,
+            "del_rate": 3.1,
+            "ins_rate": 0.31
+          }
+        }
+      }
+    }
+  }
+}
