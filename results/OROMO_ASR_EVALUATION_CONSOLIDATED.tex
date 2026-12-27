@@ -1,0 +1,723 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=22mm,headheight=14pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{microtype}
+\usepackage{booktabs,tabularx,array}
+\usepackage{xcolor,fancyhdr}
+\usepackage{amsmath}
+\usepackage[colorlinks=true,linkcolor=ink,urlcolor=linkblue]{hyperref}
+
+\definecolor{ink}{HTML}{19334A}
+\definecolor{linkblue}{HTML}{15577E}
+\definecolor{muted}{HTML}{4D5963}
+\hypersetup{pdftitle={Afaan Oromo Speech Recognition Evaluation},
+  pdfsubject={Consolidated results across eight datasets},
+  pdfauthor={Mahder AI / iCog Labs}}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{muted}Mahder AI / iCog Labs}
+\fancyhead[R]{\small\color{muted}December 2026}
+\fancyfoot[L]{\small\color{muted}Afaan Oromo ASR evaluation}
+\fancyfoot[R]{\small\color{muted}\thepage}
+\renewcommand{\headrulewidth}{0.35pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.13}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcommand{\captionline}[1]{\par\smallskip{\small\color{muted}#1}\par}
+\newcommand{\best}[1]{\textbf{#1}}
+\newcommand{\sources}[1]{\par{\small\color{muted}#1}\par}
+\emergencystretch=1.5em
+
+\begin{document}
+\vspace*{3mm}
+{\huge\bfseries\color{ink} Afaan Oromo Speech\\[2pt] Recognition Evaluation\par}
+\vspace{3mm}
+{\large\color{muted} Consolidated results across eight datasets\par}
+\vspace{5mm}
+
+The evaluation covers seven released ASR checkpoints and eight fixed Oromo
+evaluation sets. The main comparison contains \textbf{56 model--dataset scores}
+over \textbf{8,766 clips and 32.55 hours across the eight manifests}. The report
+also records earlier expanded splits, cleaning and normalization comparisons,
+and decoder checks.
+
+Addis Scribe Oromo had the lowest word error rate (WER) on five datasets and
+the lowest character error rate (CER) on four. It led both metrics on Open
+Bible and Leyu, the two latest evaluations. HNDE Whisper Small led both metrics
+on Sagalee, and Sunbird Whisper-51 led both on WAXAL. FLEURS and Afri2Universal
+dev produced different WER and CER winners.
+
+\section{Evaluation coverage}
+\label{sec:coverage}
+\begin{tabularx}{\linewidth}{@{}LLrr@{}}
+\toprule
+Dataset & Scored split or subset & Clips & Hours \\
+\midrule
+Sagalee & Cleaned test v2 & 1,177 & 2.4083 \\
+WAXAL Oromo & Cleaned \texttt{orm\_asr} test v2 & 3,773 & 18.2243 \\
+Afri2Universal Oromo & \texttt{orm} dev & 74 & 0.2391 \\
+Snapwre Afaan Oromoo & Published test & 316 & 0.8529 \\
+FLEURS Oromo & \texttt{om\_et} test & 41 & 0.1300 \\
+ASR Africa Oromo & \texttt{Oromo} test & 1,478 & 2.9937 \\
+Open Bible Oromo & \texttt{Oromo} test & 1,521 & 5.0133 \\
+Leyu Benji Oromo & Oromo rows from train & 386 & 2.6929 \\
+\midrule
+\textbf{Total} & & \textbf{8,766} & \textbf{32.5545} \\
+\bottomrule
+\end{tabularx}
+\captionline{Totals sum the eight main manifests once each. Every model was scored
+on the same clips within each main manifest. Expanded and diagnostic subsets
+reuse clips and are excluded from these totals.}
+
+\subsection{Leading results}
+{\small
+\begin{tabularx}{\linewidth}{@{}lLrLr@{}}
+\toprule
+Dataset & Lowest WER & WER (\%) & Lowest CER & CER (\%) \\
+\midrule
+Sagalee v2 & HNDE Whisper Small & 12.82 & HNDE Whisper Small & 2.53 \\
+WAXAL v2 & Sunbird Whisper-51 & 20.64 & Sunbird Whisper-51 & 5.25 \\
+Afri2Universal & Addis Scribe Oromo & 38.16 & HNDE Whisper Small & 20.50 \\
+Snapwre & Addis Scribe Oromo & 29.28 & Addis Scribe Oromo & 7.67 \\
+FLEURS & BuzzASR & 58.12 & Sunbird Whisper-51 & 16.89 \\
+ASR Africa & Addis Scribe Oromo & 11.13 & Addis Scribe Oromo & 1.86 \\
+Open Bible & Addis Scribe Oromo & 16.27 & Addis Scribe Oromo & 3.70 \\
+Leyu & Addis Scribe Oromo & 26.35 & Addis Scribe Oromo & 6.46 \\
+\bottomrule
+\end{tabularx}\par
+}
+\captionline{WER and CER winners are selected independently. Lower values
+indicate fewer edits per reference unit.}
+
+\newpage
+\section{Datasets}
+\label{sec:datasets}
+
+\textbf{Sagalee.}
+A crowdsourced read-speech corpus with Oromo dialect labels. The cleaned test
+manifest covers eight speakers and three groups used in the scorer.
+One clip was excluded from the original 1,178-clip test set.
+\sources{\href{https://openslr.org/157/}{OpenSLR release} \enspace
+\href{https://huggingface.co/datasets/turiabu/Sagalee}{Dataset card}}
+
+\textbf{WAXAL Oromo.}
+The \texttt{orm\_asr} task contains spontaneous responses elicited with image
+prompts. The final cleaned manifest retains 3,773 of the original 3,782 test
+clips and covers 23 speakers. The WAXAL scripted text-to-speech collection is
+a separate task.
+\sources{\href{https://huggingface.co/datasets/google/WaxalNLP}{Dataset card}
+\enspace \href{https://arxiv.org/abs/2606.02375}{WaxalNet paper}}
+
+\textbf{Afri2Universal Oromo.}
+The Oromo portion of a multilingual African speech collection. The four-model
+experiment scored the published 74-clip development split and the train-plus-dev
+pool of 1,465 clips using the original Oromo transcript field. The seven-model
+comparison uses dev. The archived evaluation has no speaker count.
+\sources{\href{https://huggingface.co/datasets/AfriSpeech/Afri2Universal}{Dataset card}
+\enspace \href{https://drive.google.com/file/d/1tdNlt7fhzBXCHW7p3gsCi9IVvpg-t_W8/view}{Four-model evaluation}}
+
+\textbf{Snapwre Afaan Oromoo.}
+A community-recorded read-speech release from Dataset.ET, mirrored by Snapwre.
+The runner uses the published \texttt{sentence} prompt and the complete clip.
+The test split covers 30 contributors, and the full release covers 74.
+Across the published splits, the metadata audit found zero shared speaker IDs.
+Validation and test share seven prompts before and after normalization.
+The two comparisons involving train share zero distinct prompts.
+\sources{\href{https://dataset.et/dataset/afaan-oromoo-speech-v0-1-0}{Dataset.ET release}
+\enspace \href{https://huggingface.co/datasets/snapwre/afaan-oromoo-speech}{Snapwre mirror}}
+
+\textbf{FLEURS Oromo.}
+Google's parallel read-speech benchmark uses sentences from FLORES. This
+experiment used the \texttt{om\_et} test configuration and scored against
+\texttt{raw\_transcription}. The 41 scored clips provide a small sample.
+\sources{\href{https://huggingface.co/datasets/google/fleurs}{Dataset card}
+\enspace \href{https://arxiv.org/abs/2205.12446}{FLEURS paper}}
+
+\textbf{ASR Africa Oromo.}
+The \texttt{Oromo} configuration of the ASR Africa Data Efficiency Benchmark.
+The 1,478-clip published test split uses the released \texttt{transcription}
+field. The benchmark combines material from existing speech resources.
+Independence from other corpora and checkpoint training data remains unverified.
+\sources{\href{https://huggingface.co/datasets/asr-africa/ASRAfricaDataEfficiencyBenchmark}{Dataset card}}
+
+\textbf{Open Bible Oromo.}
+Verse-aligned scripture readings from the AfriSpeech Open Bible release.
+The test split has 739 and 782 clips under two recording IDs. Both IDs
+also appeared in sampled training rows. The longest test clip was 29.8023
+seconds. The narrow reading domain and recording coverage limit generalization.
+\sources{\href{https://huggingface.co/datasets/AfriSpeech/open-bible-speech-african}{Dataset card}}
+
+\textbf{Leyu Benji Oromo.}
+The experimental manifest contains all 386 Oromo recordings selected from
+the published training split of the Leyu Ethiopian languages corpus. Its three
+speakers contribute 48, 230, and 108 clips. Of these, 104 clips exceed 30
+seconds and the longest is 59.136 seconds. This is an exploratory result on
+a speaker-imbalanced subset.
+\sources{\href{https://huggingface.co/datasets/LeyuCompetition/benji-ethiopian-languages-speech-dataset}{Dataset card}}
+
+\newpage
+\section{Models and decoding}
+\label{sec:models}
+Each main score comes from a released checkpoint. The evaluation runs applied
+no additional fine-tuning. Descriptions below distinguish the checkpoint
+architecture and the decoding settings used in this benchmark.
+
+\textbf{Ethio-ASR.}
+Oromo W2v-BERT 2.0 checkpoint with a connectionist temporal classification
+(CTC) output head. The benchmark uses greedy CTC decoding. The model was
+trained on WAXAL, which matters when interpreting its WAXAL score.
+\sources{\href{https://huggingface.co/badrex/Ethio-ASR-oromo}{\texttt{badrex/Ethio-ASR-oromo}}
+\enspace \href{https://arxiv.org/abs/2603.23654}{Ethio-ASR paper}}
+
+\textbf{Sunbird Whisper-51.}
+Multilingual Whisper fine-tuned for African languages. The adapter uses a
+fixed Oromo transcription prefix and greedy generation. Earlier documentation
+records training exposure to WAXAL, with exposure to specific test clips
+unverified.
+\sources{\href{https://huggingface.co/Sunbird/asr-whisper-51-african-languages}{\texttt{Sunbird/asr-whisper-51-african-languages}}}
+
+\textbf{MMS-1B-all.}
+Meta's multilingual wav2vec 2.0 CTC checkpoint, evaluated with the published
+Oromo adapter and tokenizer selected by the language code \texttt{orm}.
+\sources{\href{https://huggingface.co/facebook/mms-1b-all}{\texttt{facebook/mms-1b-all}}}
+
+\textbf{BuzzASR.}
+Oromo-specific Whisper fine-tune derived from Whisper Large v3. It uses the
+checkpoint's language and task configuration and greedy generation in the
+benchmark. Its training exposure to these exact manifests was not established.
+\sources{\href{https://huggingface.co/BuzzASR/oromo}{\texttt{BuzzASR/oromo}}}
+
+\textbf{Hohe Oromo.}
+Snapwre's Afaan Oromoo CTC checkpoint. The runner uses greedy CTC and strips
+the leading \texttt{[ORM]} tag. The pinned model card lists the public
+Snapwre corpus among its training sources. The overlap between individual
+training clips and this test manifest remains unverified.
+\sources{\href{https://huggingface.co/snapwre/hohe-asr-afaan-oromo/blob/76d49799fb2ee6e42c1334d9396da8be486574c9/README.md}{\texttt{snapwre/hohe-asr-afaan-oromo}}}
+
+\textbf{HNDE Whisper Small.}
+An Afaan Oromo Whisper Small checkpoint. The evaluation uses its tokenizer
+and processor with greedy generation and the Transformers ASR pipeline's
+overlapping 30-second windows for long audio.
+\sources{\href{https://huggingface.co/HNDE/afaan-oromo-whisper-small}{\texttt{HNDE/afaan-oromo-whisper-small}}}
+
+\textbf{Addis Scribe Oromo.}
+Addis AI's streaming-capable Oromo checkpoint built on NVIDIA Nemotron
+3.5 ASR Streaming. It has a FastConformer encoder and hybrid RNN-T and CTC
+heads. The main benchmark runs local whole-file NeMo inference with the
+explicit \texttt{om-ET} language prompt. The earlier implicit-prompt scores
+are in Appendix~\ref{app:diagnostics}.
+\sources{\href{https://huggingface.co/addisai/addis-scribe-oromo-streaming}{\texttt{addisai/addis-scribe-oromo-streaming}}}
+
+\subsection*{Historical smoke-only checkpoint}
+\textbf{Whisper Large v3.}
+The unadapted OpenAI checkpoint appears in an early 10-clip Sagalee smoke
+test. The archived summary records language and script misidentification
+and repetition. It has no scored corpus result in this report.
+\sources{\href{https://huggingface.co/openai/whisper-large-v3}{\texttt{openai/whisper-large-v3}}
+\enspace \href{https://github.com/iCog-Labs-Dev/asr-eval/blob/1800067/results/phase_a/SUMMARY.md}{Phase A smoke-test summary}}
+
+\newpage
+\section{Evaluation protocol and provenance}
+\label{sec:method}
+\textbf{Inference and manifests.}
+The runners used mono 16\,kHz audio with frozen clip IDs and references.
+The first four-model comparison used cleaned Sagalee and WAXAL scores and
+added Afri2Universal dev and Snapwre test. It also scored the expanded sets
+in Section~\ref{sec:expanded}. The next stage added FLEURS and ASR Africa for
+the same four models. Hohe, HNDE, and Addis Scribe were then evaluated on
+all six manifests. Finally all seven checkpoints were run on Open Bible
+and Leyu, yielding 14 additional headline scores.
+
+\begin{tabularx}{\linewidth}{@{}LrrL@{}}
+\toprule
+Stage & Models & Main scores added & Scope \\
+\midrule
+Four-model comparison & 4 & 16 & Sagalee v2, WAXAL v2, Afri2Universal dev, Snapwre test \\
+Extended baselines & 4 & 8 & FLEURS and ASR Africa \\
+Checkpoint expansion & 3 & 18 & Three added models across the preceding six sets \\
+Open Bible and Leyu & 7 & 14 & Two added datasets, both evaluated with all seven models \\
+\midrule
+\textbf{Total} & & \textbf{56} & The full matrix in Section~\ref{sec:main} \\
+\bottomrule
+\end{tabularx}
+
+\textbf{Scoring.}
+Headline normalization v1.1 lowercases and strips punctuation while retaining
+digits, word-internal \emph{hudhaa} (apostrophes), and doubled consonants
+and vowels. The corpus score pools edit counts and reference units across
+utterances. For substitutions \(S\), deletions \(D\), insertions \(I\),
+and reference units \(N\), the error rate is
+\[
+  100 \times \frac{S + D + I}{N}.
+\]
+WER uses words and CER uses characters. Split scores therefore depend on
+reference length as well as clip count. Hudhaa-blind scoring deletes the
+internal apostrophe before alignment and is reported as a sensitivity check.
+
+\textbf{Long clips and runtime.}
+For Open Bible and Leyu, BuzzASR and Sunbird used balanced contiguous windows
+for clips above 30 seconds and joined the segment hypotheses in order before
+scoring the original clip once. HNDE retained overlapping windows. The CTC
+adapters and Addis Scribe received whole waveforms. These runs used batch size
+one on an RTX 3090. Before scoring, the runner checked prediction IDs,
+references, and sample coverage against the frozen manifests. Both
+manifests had zero exclusions and zero byte-identical decoded WAV duplicates
+within the dataset. This duplicate check covers exact waveform matches.
+Historical model revisions are incomplete for the original four-model
+results. All seven revisions are pinned for Open Bible and Leyu.
+
+\textbf{Interpretation.}
+The benchmark measures transcription accuracy under the recorded settings.
+It contains no streaming latency measurements or controlled acoustic tests.
+The comparisons have no confidence intervals. Training exposure remains
+unverified for many checkpoint--split pairs, and repeated prompts or
+recording IDs limit the independence of some samples. The expanded scores
+reuse their component splits, and Leyu comes from a published training split.
+
+\newpage
+\section{Complete headline results}
+\label{sec:main}
+All entries are corpus-level percentages. Bold marks the minimum within each
+dataset column and metric.
+
+\subsection*{Word error rate}
+{\small
+\begin{tabularx}{\linewidth}{@{}Lrrrr@{}}
+\toprule
+Model & Sagalee v2 & WAXAL v2 & Afri2Universal & Snapwre \\
+\midrule
+Ethio-ASR & 30.92 & 24.20 & 47.10 & 54.61 \\
+Sunbird Whisper-51 & 34.78 & \best{20.64} & 43.59 & 44.28 \\
+MMS-1B-all & 39.31 & 31.87 & 53.88 & 63.41 \\
+BuzzASR & 56.19 & 49.89 & 67.76 & 67.64 \\
+Hohe Oromo & 32.11 & 22.99 & 43.16 & 45.12 \\
+HNDE Whisper Small & \best{12.82} & 33.91 & 42.29 & 42.55 \\
+Addis Scribe Oromo & 17.83 & 20.84 & \best{38.16} & \best{29.28} \\
+\bottomrule
+\end{tabularx}\par
+}
+
+\medskip
+{\small
+\begin{tabularx}{\linewidth}{@{}Lrrrr@{}}
+\toprule
+Model & FLEURS & ASR Africa & Open Bible & Leyu \\
+\midrule
+Ethio-ASR & 64.15 & 25.26 & 23.66 & 29.80 \\
+Sunbird Whisper-51 & 58.63 & 20.30 & 22.54 & 29.84 \\
+MMS-1B-all & 63.99 & 30.70 & 19.84 & 35.19 \\
+BuzzASR & \best{58.12} & 53.31 & 53.68 & 44.16 \\
+Hohe Oromo & 64.66 & 23.13 & 24.88 & 29.17 \\
+HNDE Whisper Small & 64.32 & 24.71 & 25.06 & 30.75 \\
+Addis Scribe Oromo & 58.29 & \best{11.13} & \best{16.27} & \best{26.35} \\
+\bottomrule
+\end{tabularx}\par
+}
+
+\subsection*{Character error rate}
+{\small
+\begin{tabularx}{\linewidth}{@{}Lrrrr@{}}
+\toprule
+Model & Sagalee v2 & WAXAL v2 & Afri2Universal & Snapwre \\
+\midrule
+Ethio-ASR & 6.50 & 5.91 & 23.82 & 18.83 \\
+Sunbird Whisper-51 & 8.97 & \best{5.25} & 23.23 & 12.19 \\
+MMS-1B-all & 8.86 & 7.47 & 25.25 & 18.61 \\
+BuzzASR & 16.42 & 15.80 & 36.12 & 22.81 \\
+Hohe Oromo & 8.37 & 5.57 & 20.88 & 12.02 \\
+HNDE Whisper Small & \best{2.53} & 8.61 & \best{20.50} & 10.66 \\
+Addis Scribe Oromo & 3.72 & 5.60 & 23.33 & \best{7.67} \\
+\bottomrule
+\end{tabularx}\par
+}
+
+\medskip
+{\small
+\begin{tabularx}{\linewidth}{@{}Lrrrr@{}}
+\toprule
+Model & FLEURS & ASR Africa & Open Bible & Leyu \\
+\midrule
+Ethio-ASR & 17.44 & 4.73 & 4.40 & 6.71 \\
+Sunbird Whisper-51 & \best{16.89} & 3.58 & 4.50 & 7.57 \\
+MMS-1B-all & 17.14 & 6.83 & 3.93 & 7.98 \\
+BuzzASR & 17.72 & 16.05 & 16.88 & 13.08 \\
+Hohe Oromo & 17.51 & 5.43 & 4.55 & 6.76 \\
+HNDE Whisper Small & 17.51 & 6.46 & 5.35 & 7.53 \\
+Addis Scribe Oromo & 17.34 & \best{1.86} & \best{3.70} & \best{6.46} \\
+\bottomrule
+\end{tabularx}\par
+}
+
+\newpage
+\section{What the comparisons show}
+
+\textbf{The strongest model varies with the dataset.}
+On Sagalee, HNDE leads Addis Scribe by 5.01 percentage points in WER and
+1.19 points in CER. On Snapwre test, Addis Scribe leads HNDE, the runner-up
+in the seven-model comparison, by 13.27 WER points. Relative to Sunbird, the
+strongest of the original four models on that split, the Addis Scribe
+advantage is 15.00 WER points and 4.52 CER points. On ASR Africa, Addis
+Scribe leads Sunbird by 9.17 WER points and 1.72 CER points.
+
+\textbf{Open Bible and Leyu.}
+On Open Bible, Addis Scribe leads MMS by 3.57 WER points and 0.23 CER points.
+On Leyu, Addis Scribe leads Hohe by 2.82 WER points and Ethio-ASR by
+0.25 CER points. The per-recording and per-speaker results in
+Appendix~\ref{app:slices} show how the aggregate varies across groups.
+Open Bible is limited to scripture readings under two recording IDs,
+and Leyu's largest speaker group accounts for 230 of 386 clips.
+
+\textbf{Small margins and metric disagreements.}
+Sunbird leads Addis Scribe by 0.20 WER points on WAXAL. On the 41-clip
+FLEURS split, BuzzASR leads Addis Scribe by 0.17 WER points, and Sunbird has
+the lowest CER at 16.89\%. On Afri2Universal dev, Addis Scribe leads by
+4.13 WER points over HNDE, and HNDE has the lowest CER at 20.50\%.
+These are observed margins without uncertainty estimates.
+
+\textbf{Error type and corpus composition.}
+On Snapwre test, substitutions account for roughly 80\% of Sunbird's word
+edits. Sunbird has similar WER on Snapwre test and Afri2Universal dev,
+44.28\% and 43.59\%, with an 11.04-point CER gap. The metric differences
+motivate inspecting aligned edits and reference conventions. Aggregate scores
+alone cannot assign the gap to spelling, morphology, or acoustics.
+
+\section{Earlier expanded-split evaluations}
+\label{sec:expanded}
+The original four models also ran on the full Afri2Universal Oromo pool and
+on Snapwre's full, validation, and train sets. Values below are WER / CER (\%).
+These 16 additional cells use original run artifacts. Dev and test results
+are included in Section~\ref{sec:main}.
+
+{\small
+\begin{tabularx}{\linewidth}{@{}Lrrrr@{}}
+\toprule
+Model & Afri2Univ. full & Snapwre full & Snapwre val. & Snapwre train \\
+\midrule
+Ethio-ASR & 46.12 / 24.22 & 55.78 / 19.18 & 54.89 / 18.70 & 55.98 / 19.26 \\
+Sunbird Whisper-51 & 44.18 / 24.55 & 48.97 / 15.35 & 48.60 / 14.80 & 49.49 / 15.74 \\
+MMS-1B-all & 53.29 / 25.77 & 62.63 / 17.56 & 61.53 / 17.21 & 62.64 / 17.48 \\
+BuzzASR & 68.97 / 32.55 & 71.15 / 25.91 & 69.69 / 25.63 & 71.65 / 26.27 \\
+\bottomrule
+\end{tabularx}\par
+}
+\captionline{Afri2Universal full uses 1,465 clips (4.1975 h), including
+1,391 train and 74 dev. Snapwre full uses 3,594 clips (9.8426 h), including
+3,032 train (8.2726 h), 246 validation (0.7171 h), and 316 test (0.8529 h).}
+
+\newpage
+\section*{Expanded-split comparisons, continued}
+The full Afri2Universal set has different winners by metric. Sunbird records
+44.18\% WER, and Ethio-ASR records 24.22\% CER. Sunbird leads both metrics
+on all three additional Snapwre sets. Snapwre train accounts for about 84\%
+of full-corpus clips. For each baseline, full WER differs from train WER by
+at most 0.52 percentage points.
+
+{\small
+\begin{tabularx}{\linewidth}{@{}Lrr@{}}
+\toprule
+Model & Afri2Univ. full $-$ dev & Snapwre full $-$ test \\
+\midrule
+Ethio-ASR & -0.98 / +0.40 & +1.17 / +0.35 \\
+Sunbird Whisper-51 & +0.59 / +1.32 & +4.69 / +3.16 \\
+MMS-1B-all & -0.59 / +0.52 & -0.78 / -1.05 \\
+BuzzASR & +1.21 / -3.57 & +3.51 / +3.10 \\
+\bottomrule
+\end{tabularx}\par
+}
+\captionline{Expanded-set score minus dev or test, in percentage points.
+Each cell shows WER / CER. Negative values indicate fewer errors per reference
+unit on the expanded set.}
+
+{\small
+\begin{tabularx}{\linewidth}{@{}Lrrrrr@{}}
+\toprule
+Snapwre split & Clips & Sub. & Del. & Ins. & WER \\
+\midrule
+Test & 316 & 35.56 & 1.91 & 6.82 & 44.28 \\
+Full & 3594 & 40.04 & 2.21 & 6.72 & 48.97 \\
+Validation & 246 & 40.65 & 2.48 & 5.47 & 48.60 \\
+Train & 3032 & 40.46 & 2.21 & 6.82 & 49.49 \\
+\bottomrule
+\end{tabularx}\par
+}
+\captionline{Sunbird word-edit components on Snapwre. Rates are percentages
+of reference words. Rounding can affect the sum.}
+
+\appendix
+\section{Historical scoring and test-set cleaning}
+\label{app:history}
+The first Phase A comparison scored Ethio-ASR and MMS on the original
+manifests. The later four-model run recorded slightly different Ethio-ASR scores.
+
+{\footnotesize
+\begin{tabularx}{\linewidth}{@{}Lrrrr@{}}
+\toprule
+Model & Sagalee WER / CER & Sagalee S / D / I & WAXAL WER / CER & WAXAL S / D / I \\
+\midrule
+Ethio-ASR & 30.99 / 6.54 & 24.62 / 2.77 / 3.60 & 24.39 / 6.09 & 19.76 / 2.69 / 1.94 \\
+MMS-1B-all & 39.34 / 8.91 & 31.76 / 4.65 / 2.93 & 32.03 / 7.64 & 26.36 / 4.11 / 1.55 \\
+\bottomrule
+\end{tabularx}\par
+}
+\captionline{Earliest archived corpus comparison. S, D, and I are word
+substitution, deletion, and insertion rates (\%).}
+
+{\small
+\begin{tabularx}{\linewidth}{@{}Lrrrr@{}}
+\toprule
+Model & Sagalee orig. & Sagalee blind & WAXAL orig. & WAXAL blind \\
+\midrule
+Ethio-ASR & 30.95 / 6.53 & 30.85 / 6.50 & 24.38 / 6.09 & 24.30 / 6.07 \\
+Sunbird Whisper-51 & 34.82 / 9.02 & 34.68 / 8.95 & 20.83 / 5.44 & 20.76 / 5.42 \\
+MMS-1B-all & 39.34 / 8.91 & 39.18 / 8.85 & 32.03 / 7.64 & 31.90 / 7.59 \\
+BuzzASR & 56.21 / 16.46 & 56.01 / 16.32 & 50.01 / 15.95 & 49.78 / 15.84 \\
+\bottomrule
+\end{tabularx}\par
+}
+\captionline{Later four-model original manifests and their hudhaa-blind
+rescoring. All cells show WER / CER (\%). Sagalee original has 1,178 clips
+and 2.4089 hours. WAXAL original has 3,782 clips and 18.2547 hours.}
+
+{\small
+\begin{tabularx}{\linewidth}{@{}Lrrrr@{}}
+\toprule
+Model & Sagalee v2 $-$ orig. & WAXAL v2 $-$ orig. & WAXAL interim & Interim blind \\
+\midrule
+Ethio-ASR & -0.03 / -0.03 & -0.18 / -0.18 & 24.07 / 5.79 & 23.98 / 5.77 \\
+Sunbird Whisper-51 & -0.04 / -0.05 & -0.19 / -0.19 & 20.50 / 5.13 & 20.42 / 5.10 \\
+MMS-1B-all & -0.03 / -0.05 & -0.16 / -0.17 & 31.74 / 7.35 & 31.61 / 7.31 \\
+BuzzASR & -0.02 / -0.04 & -0.12 / -0.15 & 49.78 / 15.69 & 49.55 / 15.58 \\
+\bottomrule
+\end{tabularx}\par
+}
+\captionline{Cleaning deltas are in percentage points. Interim scores are
+WER / CER (\%) on the 17-exclusion WAXAL pass (3,765 clips, 18.1773 h).}
+
+\newpage
+\section{Normalization sensitivity}
+\label{app:normalizer}
+Each cell shows hudhaa-blind corpus WER / CER (\%). A dash indicates that
+the corresponding variant is unavailable in the benchmark record.
+The last-stage Open Bible and Leyu runs supplied headline scores. Hudhaa-blind
+results for the original Sagalee and WAXAL manifests are in
+Appendix~\ref{app:history}.
+
+{\small
+\begin{tabularx}{\linewidth}{@{}Lrrrr@{}}
+\toprule
+Model & Sagalee v2 & WAXAL v2 & Afri2Universal & Snapwre \\
+\midrule
+Ethio-ASR & 30.82 / 6.47 & 24.12 / 5.89 & \textemdash & \textemdash \\
+Sunbird Whisper-51 & 34.63 / 8.91 & 20.56 / 5.23 & \textemdash & \textemdash \\
+MMS-1B-all & 39.15 / 8.81 & 31.74 / 7.42 & \textemdash & \textemdash \\
+BuzzASR & 55.99 / 16.28 & 49.66 / 15.69 & \textemdash & \textemdash \\
+Hohe Oromo & 32.02 / 8.34 & 22.90 / 5.55 & 43.09 / 21.01 & 45.00 / 11.92 \\
+HNDE Whisper Small & 12.74 / 2.51 & 33.84 / 8.57 & 42.23 / 20.58 & 42.36 / 10.56 \\
+Addis Scribe Oromo & 17.75 / 3.71 & 20.77 / 5.58 & 38.16 / 23.48 & 29.08 / 7.61 \\
+\bottomrule
+\end{tabularx}\par
+}
+
+\medskip
+{\small
+\begin{tabularx}{\linewidth}{@{}Lrr@{}}
+\toprule
+Model & FLEURS & ASR Africa \\
+\midrule
+Ethio-ASR & 63.99 / 17.44 & 25.18 / 4.72 \\
+Sunbird Whisper-51 & 58.12 / 16.81 & 20.21 / 3.58 \\
+MMS-1B-all & 63.82 / 17.07 & 30.59 / 6.83 \\
+BuzzASR & 57.62 / 17.46 & 53.14 / 15.93 \\
+Hohe Oromo & 64.49 / 17.46 & 23.02 / 5.43 \\
+HNDE Whisper Small & 64.32 / 17.44 & 24.65 / 6.46 \\
+Addis Scribe Oromo & 58.12 / 17.28 & 11.07 / 1.86 \\
+\bottomrule
+\end{tabularx}\par
+}
+
+Across the eight original-model scores on the final cleaned Sagalee and
+WAXAL manifests, removing hudhaa lowered WER by 0.08 to 0.23 percentage
+points. Across the 18 checkpoint expansion runs, WER decreased by 0.00 to
+0.20 points. CER moved in both directions. Results in Section~\ref{sec:main}
+use headline normalization throughout.
+
+\section{Dialect, recording, and speaker breakdowns}
+\label{app:slices}
+All cells show headline WER / CER (\%). Sagalee v2 covers 429 Arsii-Baale,
+213 Giddugala/Shawaa-Tuulama, and 535 Wallagga-Maccaa clips. These are corpus
+scores within each group, so their unweighted mean can differ from overall WER.
+
+{\small
+\begin{tabularx}{\linewidth}{@{}Lrrr@{}}
+\toprule
+Model & Arsii-Baale & Giddugala/Shawaa & Wallagga-Maccaa \\
+\midrule
+Ethio-ASR & 31.76 / 7.63 & 25.16 / 4.71 & 32.30 / 6.14 \\
+Sunbird Whisper-51 & 34.92 / 8.41 & 26.67 / 4.88 & 37.66 / 10.96 \\
+MMS-1B-all & 39.53 / 9.08 & 30.10 / 4.91 & 42.54 / 10.10 \\
+BuzzASR & 57.57 / 17.57 & 48.59 / 12.67 & 57.78 / 16.76 \\
+Hohe Oromo & 30.97 / 7.36 & 24.79 / 4.15 & 35.83 / 10.80 \\
+HNDE Whisper Small & 14.93 / 3.44 & 10.21 / 1.57 & 11.93 / 2.07 \\
+Addis Scribe Oromo & 20.58 / 4.90 & 14.11 / 2.36 & 16.78 / 3.17 \\
+\bottomrule
+\end{tabularx}\par
+}
+\captionline{Sagalee v2 results by dialect. The four original baselines each
+had their lowest dialect WER on Giddugala/Shawaa-Tuulama.}
+
+\newpage
+\section*{Historical and additional slice results}
+{\small
+\begin{tabularx}{\linewidth}{@{}Lrrr@{}}
+\toprule
+Model & Arsii-Baale & Giddugala/Shawaa & Wallagga-Maccaa \\
+\midrule
+Ethio-ASR & 31.76 / 7.63 & 25.16 / 4.71 & 32.37 / 6.21 \\
+Sunbird Whisper-51 & 34.92 / 8.41 & 26.67 / 4.88 & 37.76 / 11.05 \\
+MMS-1B-all & 39.53 / 9.08 & 30.10 / 4.91 & 42.60 / 10.20 \\
+BuzzASR & 57.57 / 17.57 & 48.59 / 12.67 & 57.82 / 16.85 \\
+\bottomrule
+\end{tabularx}\par
+}
+\captionline{Sagalee original manifest, later four-model run. The original
+manifest had 536 Wallagga-Maccaa clips.}
+
+{\small
+\begin{tabularx}{\linewidth}{@{}Lrrr@{}}
+\toprule
+Model & Arsii-Baale & Giddugala/Shawaa & Wallagga-Maccaa \\
+\midrule
+Ethio-ASR & 31.76 / 7.63 & 25.35 / 4.76 & 32.39 / 6.23 \\
+MMS-1B-all & 39.53 / 9.08 & 30.10 / 4.91 & 42.60 / 10.20 \\
+\bottomrule
+\end{tabularx}\par
+}
+\captionline{Sagalee original manifest, earliest archived two-model run.}
+
+{\small
+\begin{tabularx}{\linewidth}{@{}Lrr@{}}
+\toprule
+Model & Recording 1 (739) & Recording 2 (782) \\
+\midrule
+Ethio-ASR & 24.36 / 4.42 & 22.87 / 4.38 \\
+Sunbird Whisper-51 & 21.81 / 4.26 & 23.36 / 4.77 \\
+MMS-1B-all & 21.34 / 4.24 & 18.15 / 3.56 \\
+BuzzASR & 53.70 / 17.24 & 53.65 / 16.47 \\
+Hohe Oromo & 25.96 / 4.77 & 23.66 / 4.30 \\
+HNDE Whisper Small & 25.04 / 5.32 & 25.08 / 5.39 \\
+Addis Scribe Oromo & 15.45 / 3.45 & 17.18 / 3.98 \\
+\bottomrule
+\end{tabularx}\par
+}
+\captionline{Open Bible recording 1 is \texttt{SPEAKER\_00} and recording 2
+is \texttt{SPEAKER\_01}. Parentheses give clip counts.}
+
+{\small
+\begin{tabularx}{\linewidth}{@{}Lrrr@{}}
+\toprule
+Model & Speaker 1 (48) & Speaker 2 (230) & Speaker 3 (108) \\
+\midrule
+Ethio-ASR & 36.36 / 12.47 & 23.31 / 4.44 & 40.33 / 8.95 \\
+Sunbird Whisper-51 & 38.79 / 13.96 & 22.68 / 4.79 & 40.75 / 10.58 \\
+MMS-1B-all & 41.62 / 13.89 & 28.28 / 5.66 & 46.65 / 10.25 \\
+BuzzASR & 49.24 / 18.51 & 41.43 / 11.33 & 47.62 / 14.38 \\
+Hohe Oromo & 36.67 / 12.47 & 21.91 / 4.51 & 40.90 / 8.98 \\
+HNDE Whisper Small & 38.94 / 13.17 & 23.68 / 5.22 & 41.81 / 9.91 \\
+Addis Scribe Oromo & 34.29 / 12.42 & 19.99 / 4.17 & 36.03 / 8.64 \\
+\bottomrule
+\end{tabularx}\par
+}
+\captionline{Leyu speakers 1--3 follow sorted source speaker IDs.
+The aggregate artifact maps each score to its recorded ID.}
+
+\newpage
+\section{Decoder audits and smoke tests}
+\label{app:diagnostics}
+
+\textbf{Addis Scribe language prompt.}
+The archived prompt audit evaluated three complete splits with the original
+implicit-prompt configuration. The scored configuration passes \texttt{om-ET}
+explicitly to NeMo. The audit scores preserve the effect of that configuration
+change on the same evaluation sets. Values are WER / CER (\%).
+
+{\small
+\begin{tabularx}{\linewidth}{@{}Lrrr@{}}
+\toprule
+Dataset & Implicit prompt & Implicit, hudhaa-blind & Explicit Oromo prompt \\
+\midrule
+Afri2Universal & 49.63 / 32.26 & 49.51 / 32.31 & 38.16 / 23.33 \\
+Snapwre & 41.37 / 20.08 & 41.25 / 20.04 & 29.28 / 7.67 \\
+FLEURS & 68.34 / 37.00 & 68.17 / 36.91 & 58.29 / 17.34 \\
+\bottomrule
+\end{tabularx}\par
+}
+\captionline{The implicit columns show headline and hudhaa-blind scores from
+the audit. The explicit Oromo column uses headline scores.}
+
+\textbf{Early checkpoint smoke tests.}
+The saved runs below cover four clips of FLEURS or one long WAXAL clip.
+The initial smoke settings preceded the final evaluation runner. These
+samples tested model loading and decoding and are too small to support rankings.
+
+{\small
+\begin{tabularx}{\linewidth}{@{}LLrr@{}}
+\toprule
+Saved run & Model & Clips & WER / CER \\
+\midrule
+FLEURS (smoke-early) & Addis Scribe Oromo & 4 & 71.43 / 45.88 \\
+FLEURS (smoke-early) & HNDE Whisper Small & 4 & 73.02 / 24.71 \\
+WAXAL long clip (smoke-early) & HNDE Whisper Small & 1 & 38.71 / 34.27 \\
+FLEURS (smoke) & Addis Scribe Oromo & 4 & 60.32 / 19.80 \\
+FLEURS (smoke) & HNDE Whisper Small & 4 & 73.02 / 24.71 \\
+FLEURS (smoke) & Hohe Oromo & 4 & 74.60 / 23.53 \\
+\bottomrule
+\end{tabularx}\par
+}
+
+\textbf{Open Bible and Leyu smoke tests.}
+The smoke manifests selected the shortest and longest clip for each recording
+or speaker ID. All seven models completed both manifests, for 70 predictions.
+The full-clip checks accounted for 946,176 samples on the longest Leyu clip.
+BuzzASR and Sunbird each used two windows of 473,088 samples on that clip.
+The regression and scorer checks passed all 19 tests. WER / CER below are
+diagnostic percentages.
+
+{\small
+\begin{tabularx}{\linewidth}{@{}Lrr@{}}
+\toprule
+Model & Open Bible (4 clips) & Leyu (6 clips) \\
+\midrule
+Ethio-ASR & 17.35 / 3.03 & 36.30 / 13.39 \\
+Sunbird Whisper-51 & 11.22 / 1.93 & 36.64 / 14.74 \\
+MMS-1B-all & 11.22 / 4.54 & 42.12 / 14.84 \\
+BuzzASR & 51.02 / 15.27 & 49.32 / 20.08 \\
+Hohe Oromo & 8.16 / 1.24 & 35.96 / 13.48 \\
+HNDE Whisper Small & 23.47 / 4.26 & 40.41 / 13.63 \\
+Addis Scribe Oromo & 8.16 / 1.51 & 32.53 / 12.56 \\
+\bottomrule
+\end{tabularx}\par
+}
+
+\section{Result sources and artifacts}
+\begin{itemize}
+\setlength{\itemsep}{3pt}
+\item \href{https://github.com/iCog-Labs-Dev/asr-eval/blob/1800067/results/phase_a/SUMMARY.md}{Earliest Phase A summary},
+\href{https://github.com/iCog-Labs-Dev/asr-eval/blob/c3ba421/results/SUMMARY.md}{Original four-model normalization summary},
+\href{https://github.com/iCog-Labs-Dev/asr-eval/blob/bf7d40c/results/phase_a_v2/SUMMARY.md}{Interim WAXAL rescore},
+and \href{https://github.com/iCog-Labs-Dev/asr-eval/blob/9ac704c/results/SUMMARY.md}{Final cleaned Phase A scores}.
+\item \href{https://drive.google.com/file/d/1tdNlt7fhzBXCHW7p3gsCi9IVvpg-t_W8/view}{Four-dataset Evaluation Report v2}.
+The expanded-split and word-edit tables were cross-checked against the saved
+server metrics.
+\item \href{https://github.com/iCog-Labs-Dev/asr-eval/blob/062eacc/results/SEVEN_MODEL_BENCHMARK.md}{Six-dataset comparison},
+\href{https://github.com/iCog-Labs-Dev/asr-eval/blob/062eacc/results/extended_baselines.json}{extended baseline aggregates},
+and \href{https://github.com/iCog-Labs-Dev/asr-eval/blob/062eacc/results/seven_model_benchmark.json}{new checkpoint aggregates}.
+These artifacts record the available manifest checksums and checkpoint revisions.
+\item \href{https://github.com/iCog-Labs-Dev/asr-eval/blob/ea2870e/results/OPEN_BIBLE_LEYU_PREPARATION.md}{Open Bible and Leyu preparation},
+\href{https://github.com/iCog-Labs-Dev/asr-eval/blob/ea2870e/results/open_bible_leyu_benchmark.json}{full aggregate and slice results},
+and \href{https://github.com/iCog-Labs-Dev/asr-eval/blob/ea2870e/scripts/run_open_bible_leyu.py}{full evaluation runner}.
+Smoke and prompt audit scores in this report come from the saved server metrics.
+\end{itemize}
+
+\end{document}
