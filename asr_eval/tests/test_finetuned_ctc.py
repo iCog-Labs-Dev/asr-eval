@@ -40,3 +40,34 @@ def test_ctc_padding_is_blank():
     adapter.processor = Processor()
     adapter.model = Model()
     assert adapter.transcribe([None, None]) == ["a", "a"]
+
+
+def test_blank_separated_doubled_letters(tmp_path):
+    import json
+    from transformers import Wav2Vec2CTCTokenizer
+
+    vocab = {"[PAD]": 0, "o": 1, "r": 2, "m": 3, "|": 4, "a": 5, "f": 6, "n": 7}
+    path = tmp_path / "vocab.json"
+    path.write_text(json.dumps(vocab))
+    tokenizer = Wav2Vec2CTCTokenizer(str(path), pad_token="[PAD]")
+    ids = torch.tensor([[1, 1, 2, 1, 3, 1, 0, 1, 4, 5, 6, 5, 0, 5, 7]])
+
+    class Processor:
+        def __call__(self, **kwargs):
+            from transformers import BatchFeature
+            return BatchFeature({"attention_mask": torch.ones_like(ids)})
+
+    class Model:
+        def __call__(self, **kwargs):
+            return SimpleNamespace(logits=torch.nn.functional.one_hot(ids, len(vocab)))
+
+        def _get_feat_extract_output_lengths(self, lengths):
+            return lengths
+
+    adapter = FineTunedCTCAdapter.__new__(FineTunedCTCAdapter)
+    adapter.device = "cpu"
+    adapter.processor = Processor()
+    adapter.processor.tokenizer = tokenizer
+    adapter.processor.batch_decode = tokenizer.batch_decode
+    adapter.model = Model()
+    assert adapter.transcribe([None]) == ["oromoo afaan"]

@@ -49,4 +49,5 @@ class FineTunedCTCAdapter(BaseASRAdapter):
             torch.arange(ids.shape[1], device=ids.device) >= lengths[:, None],
             self.processor.tokenizer.pad_token_id,
         )
-        return self.processor.batch_decode(ids.cpu().tolist(), skip_special_tokens=True)
+        # Keep blanks until CTC grouping so adjacent doubled letters survive.
+        return self.processor.batch_decode(ids.cpu().tolist())

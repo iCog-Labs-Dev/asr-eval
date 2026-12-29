@@ -13,6 +13,7 @@ from rescore import DATASETS, NORMALIZERS
 
 MANIFESTS = ROOT / "data" / "manifests"
 RESULTS = ROOT / "results" / "phase_b_v2"
+DECODER_VERSION = 2
 
 
 def checked_manifest(dataset, directory=MANIFESTS):
@@ -70,7 +71,7 @@ def bind_checkpoint(checkpoint, folder, manifest):
     # Prevent appending a new training run to an old predictions file.
     weights = checkpoint / "model.safetensors"
     stat = weights.stat()
-    info = dict(weights=str(weights), size=stat.st_size, modified_ns=stat.st_mtime_ns,
+    info = dict(decoder_version=DECODER_VERSION, weights=str(weights), size=stat.st_size, modified_ns=stat.st_mtime_ns,
                 manifest_sha256=hashlib.sha256(manifest.read_bytes()).hexdigest())
     marker = folder / "run.json"
     if marker.exists():
@@ -96,6 +97,8 @@ def evaluate_track(alias, datasets, root, args):
                 if adapter is None:
                     adapter = FineTunedCTCAdapter(alias, checkpoint, resolve_device(args.device))
                 run_inference(adapter, manifest, path, batch_size=args.batch_size)
+        elif json.loads((folder / "run.json").read_text()).get("decoder_version") != DECODER_VERSION:
+            raise ValueError(f"Outdated predictions in {folder}. Rerun inference with a new --results-root.")
         coverage(path, expected)
         if "score" in args.stages:
             for norm in NORMALIZERS:
