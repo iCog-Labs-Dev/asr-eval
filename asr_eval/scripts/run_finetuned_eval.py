@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 
+from compare_models import report
 from run_baseline import ROOT, resolve_device, run_inference
 from eval.eval import evaluate
 from models.finetuned_ctc import FineTunedCTCAdapter, TRACKS, checkpoint_path
@@ -127,6 +128,9 @@ def main():
     datasets = {ds: prepare(ds, root, args.limit, "infer" in args.stages) for ds in args.datasets}
     for alias in args.models:
         evaluate_track(alias, datasets, root, args)
+    if "score" in args.stages:
+        roots = {alias.replace("-", "_"): root for alias in args.models}
+        report(roots, datasets, root / "SUMMARY.md", limit=args.limit)
 
 
 if __name__ == "__main__":

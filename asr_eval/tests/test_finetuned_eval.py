@@ -46,3 +46,29 @@ def test_smoke_resume_and_score(tmp_path, monkeypatch):
     weights.write_bytes(b"replacement")
     with pytest.raises(ValueError, match="metadata mismatch"):
         runner.evaluate_track(alias, datasets, root, args)
+
+
+def test_compare_all_models(tmp_path):
+    from compare_models import DATASETS, MODELS, NORMALIZERS, TUNED, report, NORMALIZER_VERSION
+    roots = dict.fromkeys([*MODELS, *TUNED], tmp_path)
+    for ds in DATASETS:
+        manifest, rows = runner.checked_manifest(ds)
+        meta = json.loads(manifest.with_suffix(".meta.json").read_text())
+        for model in roots:
+            for norm in NORMALIZERS:
+                folder = tmp_path / ds / model
+                if norm != "headline":
+                    folder /= f"norm_{norm}"
+                folder.mkdir(parents=True, exist_ok=True)
+                metrics = dict(normalizer=norm, normalizer_version=NORMALIZER_VERSION,
+                               keep_digits=True, manifest_sha256=meta["sha256"], slices={},
+                               overall=dict(n_utterances=len(rows), wer=10 if model in TUNED else 20, cer=5))
+                path = folder / "metrics.json"
+                path.write_text(json.dumps(metrics))
+    out = tmp_path / "comparison.md"
+    report(roots, DATASETS, out)
+    assert "10.00 | 50.00" in out.read_text()
+    metrics["keep_digits"] = False
+    path.write_text(json.dumps(metrics))
+    with pytest.raises(ValueError, match="Incompatible"):
+        report(roots, DATASETS, out)
