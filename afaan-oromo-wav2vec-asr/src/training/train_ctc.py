@@ -353,12 +353,29 @@ def main(argv: list[str] | None = None) -> int:
     )
     if args.smoke_test and args.output_dir is None:
         output_dir = workspace / "checkpoints" / f"{run_name}_smoke"
+    parent = cfg.get("initialize_from_run")
+    if parent:
+        source = (workspace / "checkpoints" / parent).resolve()
+        if args.output_dir or args.pilot_ratio is not None:
+            raise ValueError("Use the dedicated extension directory and full dataset or --smoke-test")
+        if output_dir.resolve().is_relative_to(source):
+            raise ValueError("Extension cannot write inside its parent run")
+        if args.resume not in ("none", "auto"):
+            raise ValueError("Use --resume auto for interrupted extension runs")
+        if output_dir.exists() and any(output_dir.iterdir()):
+            if args.resume != "auto" or not _find_latest_checkpoint(output_dir):
+                raise FileExistsError(f"{output_dir} already exists. Resume a saved B2 checkpoint with --resume auto.")
     output_dir.mkdir(parents=True, exist_ok=True)
 
     print(f"[train] run_name={run_name} workspace={workspace}")
     print(f"[train] HF_HOME={os.environ['HF_HOME']} output_dir={output_dir}")
 
-    processor, model, tuning_mode = build_processor_and_model(cfg, tokenizer_dir)
+    if parent:
+        from src.training.extension import load_export
+        processor, model, baseline = load_export(source)
+        tuning_mode = "full"
+    else:
+        processor, model, tuning_mode = build_processor_and_model(cfg, tokenizer_dir)
 
     train_ds = load_from_disk(str(train_path))
     val_ds = load_from_disk(str(val_path))
@@ -386,6 +403,8 @@ def main(argv: list[str] | None = None) -> int:
         else None
     )
     eval_by_source = _split_val_by_source(val_ds)
+    if parent and not args.smoke_test and set(eval_by_source) != {"waxal", "sagalee"}:
+        raise ValueError("B2 requires both validation sources")
     transform_fn = make_on_the_fly_transform(processor, target_sr=16000)
     train_ds.set_transform(transform_fn)
     val_ds.set_transform(transform_fn)
@@ -478,6 +497,9 @@ def main(argv: list[str] | None = None) -> int:
         "train_lengths": train_lengths,
         "use_group_by_length": use_group_by_length,
     }
+    if parent and not args.smoke_test:
+        from src.training.extension import ValidationStop
+        trainer_kwargs["callbacks"] = [ValidationStop(baseline, int(cfg["early_stopping_patience"]))]
     if "processing_class" in trainer_sig:
         trainer_kwargs["processing_class"] = processor
     else:
@@ -505,6 +527,8 @@ def main(argv: list[str] | None = None) -> int:
         json.dump(trainer.state.log_history, fh, indent=2)
         fh.write("\n")
 
+    if parent and not args.smoke_test:
+        trainer.remove_callback(ValidationStop)
     final_metrics = trainer.evaluate()
     metrics_path = output_dir / "final_metrics.json"
     with metrics_path.open("w", encoding="utf-8") as fh:

@@ -1,0 +1,13 @@
+run_name: track_b2_w2vbert2_extended
+initialize_from_run: track_b_w2vbert2
+model_type: w2v_bert
+effective_batch_size: 64
+per_device_train_batch_size: 4
+lr_full: 1.0e-5
+epochs: 4
+warmup_ratio: 0.05
+eval_steps: 500
+save_steps: 500
+save_total_limit: 2
+early_stopping_patience: 3
+group_by_length: true
