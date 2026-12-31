@@ -7,9 +7,10 @@ from statistics import mean
 
 from rescore import DATASETS, MODELS, NORMALIZERS, ROOT
 from eval.normalizer import NORMALIZER_VERSION
-from models.finetuned_ctc import TRACKS
+from models.finetuned_ctc import EXTENDED, ORIGINAL_TRACKS
 
-TUNED = tuple(alias.replace("-", "_") for alias in TRACKS)
+TUNED = tuple(alias.replace("-", "_") for alias in ORIGINAL_TRACKS)
+B2 = EXTENDED.replace("-", "_")
 
 
 def read_metrics(folder, norm, meta):
@@ -46,6 +47,12 @@ def report(roots, datasets, output, *, limit=None):
              "The fine-tuned models trained on WAXAL and Sagalee.", "",
              "| Dataset | Model | Clips | WER | CER | Hudhaa-blind WER | Hudhaa-blind CER |",
              "|---|---|---:|---:|---:|---:|---:|"]
+    if B2 in roots:
+        lines[2:2] = [
+            "The cleaned v2 test sets were previously examined during Phase B. "
+            "B2 was selected by validation macro WER. These results reuse the same test sets "
+            "and do not provide independent confirmation on unseen data.", ""
+        ]
     for ds in datasets:
         for model in sorted(roots, key=lambda m: overall(ds, m)["wer"]):
             h = overall(ds, model)
@@ -66,7 +73,9 @@ def report(roots, datasets, output, *, limit=None):
                       "|---|---|---|---:|---:|"])
         for ds in datasets:
             best = min(MODELS, key=lambda m: overall(ds, m)["wer"])
-            for model in TUNED:
+            for model in (*TUNED, B2):
+                if model not in roots:
+                    continue
                 for base in dict.fromkeys(["mms", best]):
                     old = overall(ds, base)["wer"]
                     diff = old - overall(ds, model)["wer"]
@@ -93,10 +102,14 @@ def main():
         phase_a = ROOT / "result" / "phase_a_v2"
     parser.add_argument("--phase-a", type=Path, default=phase_a)
     parser.add_argument("--phase-b", type=Path, default=ROOT / "results" / "phase_b_v2")
-    parser.add_argument("--output", type=Path, default=ROOT / "results" / "FINAL_COMPARISON.md")
+    parser.add_argument("--phase-b2", type=Path, help="Include extended W2V-BERT from this results directory")
+    parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     roots = {**dict.fromkeys(MODELS, args.phase_a), **dict.fromkeys(TUNED, args.phase_b)}
-    report(roots, DATASETS, args.output)
+    if args.phase_b2:
+        roots[B2] = args.phase_b2
+    filename = "FINAL_COMPARISON_B2.md" if args.phase_b2 else "FINAL_COMPARISON.md"
+    report(roots, DATASETS, args.output or ROOT / "results" / filename)
 
 
 if __name__ == "__main__":

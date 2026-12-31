@@ -6,17 +6,27 @@ import torch
 
 from models.base import BaseASRAdapter
 
-TRACKS = {"mms-ft": "track_a_mms1b", "w2vbert-ft": "track_b_w2vbert2"}
+ORIGINAL_TRACKS = ("mms-ft", "w2vbert-ft")
+EXTENDED = "w2vbert-ft-ext"
+TRACKS = {
+    "mms-ft": "track_a_mms1b",
+    "w2vbert-ft": "track_b_w2vbert2",
+    EXTENDED: "track_b2_w2vbert2_extended",
+}
 
 
 def checkpoint_path(workspace: Path, alias: str) -> Path:
     return workspace / "checkpoints" / TRACKS[alias] / "best_model"
 
 
+def architecture(alias: str) -> str:
+    return "w2vbert-ft" if alias == EXTENDED else alias
+
+
 def load_processor(alias: str, path: Path):
     from transformers import Wav2Vec2BertProcessor, Wav2Vec2Processor
 
-    cls = {"mms-ft": Wav2Vec2Processor, "w2vbert-ft": Wav2Vec2BertProcessor}[alias]
+    cls = {"mms-ft": Wav2Vec2Processor, "w2vbert-ft": Wav2Vec2BertProcessor}[architecture(alias)]
     return cls.from_pretrained(path, local_files_only=True)
 
 
@@ -25,7 +35,7 @@ class FineTunedCTCAdapter(BaseASRAdapter):
         from transformers import Wav2Vec2BertForCTC, Wav2Vec2ForCTC
 
         self.processor = load_processor(alias, path)
-        cls = {"mms-ft": Wav2Vec2ForCTC, "w2vbert-ft": Wav2Vec2BertForCTC}[alias]
+        cls = {"mms-ft": Wav2Vec2ForCTC, "w2vbert-ft": Wav2Vec2BertForCTC}[architecture(alias)]
         self.model = cls.from_pretrained(path, local_files_only=True, use_safetensors=True)
         tokenizer = self.processor.tokenizer
         if (self.model.config.vocab_size != len(tokenizer)

@@ -8,7 +8,7 @@ from pathlib import Path
 from compare_models import report
 from run_baseline import ROOT, resolve_device, run_inference
 from eval.eval import evaluate
-from models.finetuned_ctc import FineTunedCTCAdapter, TRACKS, checkpoint_path
+from models.finetuned_ctc import EXTENDED, ORIGINAL_TRACKS, FineTunedCTCAdapter, TRACKS, checkpoint_path
 from rescore import DATASETS, NORMALIZERS
 
 MANIFESTS = ROOT / "data" / "manifests"
@@ -112,8 +112,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--workspace", type=Path, default=os.getenv(
         "OROMO_WORKSPACE", "/mnt/d1/snet/oromo_asr_workspace"))
-    parser.add_argument("--results-root", type=Path, default=RESULTS)
-    parser.add_argument("--models", nargs="+", choices=list(TRACKS), default=list(TRACKS))
+    parser.add_argument("--results-root", type=Path)
+    parser.add_argument("--models", nargs="+", choices=list(TRACKS), default=ORIGINAL_TRACKS)
     parser.add_argument("--datasets", nargs="+", choices=DATASETS, default=DATASETS)
     parser.add_argument("--device", default="auto")
     parser.add_argument("--batch-size", type=int, default=4)
@@ -123,7 +123,13 @@ def main():
     if args.batch_size < 1 or (args.limit is not None and args.limit < 1):
         parser.error("Batch size and limit must be positive")
     args.workspace = args.workspace.expanduser().resolve()
-    root = args.results_root.expanduser().resolve()
+    extended = EXTENDED in args.models
+    if extended and len(args.models) != 1:
+        parser.error("Run --models w2vbert-ft-ext alone to isolate B2 predictions")
+    default_root = RESULTS.with_name("phase_b2_v2") if extended else RESULTS
+    root = (args.results_root or default_root).expanduser().resolve()
+    if extended and root == RESULTS.resolve():
+        parser.error("Use a separate B2 results directory to preserve Phase B")
     if args.limit:
         root = root / "smoke" / str(args.limit)
     # Phase A's shared audio loader resolves manifest paths from the project root.

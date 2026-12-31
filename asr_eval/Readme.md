@@ -250,3 +250,23 @@ python scripts/compare_models.py
 The six-model report is results/FINAL_COMPARISON.md. Override paths with
 `--phase-a`, `--phase-b` and `--output`. Positive reductions indicate lower WER.
 The comparison uses the rounded percentages in each metrics.json.
+
+### Extended W2V-BERT (B2)
+
+B2 uses the export selected by validation macro WER from
+`checkpoints/track_b2_w2vbert2_extended/best_model`. The cleaned v2 test sets
+were previously examined during Phase B. Report B2 as a follow-up on the same
+sets. Keep the checkpoint fixed and use the existing greedy decoder.
+
+Run only B2 on Jupyter from the asr_eval directory with OROMO_WORKSPACE set.
+
+```bash
+python -u scripts/run_finetuned_eval.py --models w2vbert-ft-ext --device cuda:0 --batch-size 4
+cat results/phase_b2_v2/SUMMARY.md
+```
+
+The original Phase B defaults remain unchanged. B2 writes to its own directory.
+Use the same command to resume interrupted inference. Completed IDs are skipped.
+To compare all seven models where all metrics are available, run
+`python scripts/compare_models.py --phase-b2 results/phase_b2_v2`.
+This writes results/FINAL_COMPARISON_B2.md and preserves the six-model report.
