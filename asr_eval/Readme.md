@@ -270,3 +270,34 @@ Use the same command to resume interrupted inference. Completed IDs are skipped.
 To compare all seven models where all metrics are available, run
 `python scripts/compare_models.py --phase-b2 results/phase_b2_v2`.
 This writes results/FINAL_COMPARISON_B2.md and preserves the six-model report.
+
+### Validation and padding audit
+
+In the Jupyter training environment, from asr_eval, run
+
+```bash
+export OROMO_WORKSPACE=/mnt/d1/snet/oromo_asr_workspace
+python -u scripts/audit_validation.py --device cuda:0
+cat results/validation_audit/full/SUMMARY.md
+```
+
+The script reads the existing processed_arrow/stratified_val_2k split and the
+three best_model exports. It requires the sibling training project and its
+dependencies. Use --limit 8 for an isolated dry run of eight clips per source.
+The full run evaluates 2,000 clips per model twice. Outputs are local to
+results/validation_audit. Rerunning replaces diagnostics for the selected jobs.
+
+Read SUMMARY.md from left to right. Logged is the original selected checkpoint
+score. Compare it with Trainer full to check replay fidelity before interpreting
+differences. Trainer full and Trainer masked share the same model outputs,
+reference labels and scoring. Only padding removal differs. Same masked,
+headline rescores those exact masked transcripts with raw references and
+the asr_eval headline normalizer. Compare that column with asr_eval masked
+to check batching and input preparation. The latter is the matched validation
+result for comparison with the published test WER. The two asr_eval columns
+also isolate padding at batch size four. Changed counts are utterance counts
+summed across sources in macro rows. Each macro rate weights both sources equally.
+
+A residual validation/test gap alone cannot identify its cause. Keep training
+logs and original test results unchanged. Precision, batching and software
+versions may prevent exact reproduction of the original trainer scores.

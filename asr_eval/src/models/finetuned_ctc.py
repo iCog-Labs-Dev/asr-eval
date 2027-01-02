@@ -44,20 +44,27 @@ class FineTunedCTCAdapter(BaseASRAdapter):
         self.device = device
         self.model.to(device).eval()
 
-    @torch.inference_mode()
     def transcribe(self, batch_audio: list[np.ndarray]) -> list[str]:
         if not batch_audio:
             return []
-        inputs = self.processor(
+        return self.decode_batch(self.prepare_batch(batch_audio))[0]
+
+    def prepare_batch(self, batch_audio):
+        return self.processor(
             audio=batch_audio, sampling_rate=16000, padding=True,
             return_attention_mask=True, return_tensors="pt",
         ).to(self.device)
+
+    @torch.inference_mode()
+    def decode_batch(self, inputs, *, audit=False):
+        """Optionally decode all frames before masking, using the same forward pass."""
         ids = self.model(**inputs).logits.argmax(dim=-1)
         # The two encoders downsample at different rates. Exclude padded logits.
         lengths = self.model._get_feat_extract_output_lengths(inputs.attention_mask.sum(-1))
+        unmasked = self.processor.batch_decode(ids.cpu().tolist()) if audit else None
         ids.masked_fill_(
             torch.arange(ids.shape[1], device=ids.device) >= lengths[:, None],
             self.processor.tokenizer.pad_token_id,
         )
         # Keep blanks until CTC grouping so adjacent doubled letters survive.
-        return self.processor.batch_decode(ids.cpu().tolist())
+        return self.processor.batch_decode(ids.cpu().tolist()), unmasked
