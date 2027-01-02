@@ -1,0 +1,460 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=22mm,headheight=14pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{microtype}
+\usepackage{booktabs,tabularx,array}
+\usepackage{xcolor,fancyhdr,amsmath}
+\usepackage[colorlinks=true,linkcolor=ink,urlcolor=linkblue]{hyperref}
+\definecolor{ink}{HTML}{19334A}
+\definecolor{linkblue}{HTML}{15577E}
+\definecolor{muted}{HTML}{4D5963}
+\hypersetup{pdftitle={Choosing Lengths for an Afaan Oromo ASR Dataset},
+  pdfsubject={Audio duration, transcript length, and dataset design},
+  pdfauthor={Mahder AI / iCog Labs}}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{muted}Mahder AI / iCog Labs}
+\fancyhead[R]{\small\color{muted}January 2027}
+\fancyfoot[L]{\small\color{muted}Afaan Oromo ASR dataset design}
+\fancyfoot[R]{\small\color{muted}\thepage}
+\renewcommand{\headrulewidth}{0.35pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.13}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcommand{\captionline}[1]{\par\smallskip{\small\color{muted}#1}\par}
+\emergencystretch=1.5em
+
+\begin{document}
+\vspace*{3mm}
+{\huge\bfseries\color{ink} Choosing Lengths for an\\[2pt] Afaan Oromo ASR Dataset\par}
+\vspace{3mm}
+{\large\color{muted} Collection, training, and evaluation guidance\par}
+\vspace{5mm}
+
+\textbf{For general-purpose Oromo ASR, start with naturally bounded speech
+in the 5--12 second range, and deliberately collect shorter and longer
+examples.} Keep the original recordings and their time-aligned transcripts.
+For a clip-based training pilot, the mix below is a starting hypothesis
+to test on held-out speakers. If the product is a voice-command system,
+sample more brief turns. If it transcribes calls, dictation, or meetings,
+retain complete sessions and evaluate the system on minutes of uninterrupted
+audio.
+
+Our eight benchmark manifests cover 8,766 clips and about 32.55 hours.
+They are weighted toward medium and long clips. Only five clips are under
+two seconds and only one reference has two words or fewer. Leyu supplies
+104 of the 108 clips over 30 seconds, with a strong speaker imbalance in
+that duration band. These gaps matter when interpreting the existing results
+and deciding what to collect next.
+
+\section{A starting mix for collection}
+\begin{tabularx}{\linewidth}{@{}lrLL@{}}
+\toprule
+Audio duration & Clip share & What to include & What it tests \\
+\midrule
+Under 2 s & 10\% & Complete one- or two-word turns, yes/no responses,
+short names and commands & Recognition with minimal context and preservation
+of brief speech at endpoints \\
+2 to under 5 s & 25\% & Short phrases, practical requests, natural replies,
+and short sentences & Phrase-level context and common short interactions \\
+5 to under 12 s & 45\% & Complete statements, questions, and natural turns
+with varied pace & Continuous speech and word boundaries across speakers \\
+12 to 30 s & 20\% & Long turns, connected clauses, pauses, and restarts
+& Sustained decoding, memory use, and output-length limits \\
+\bottomrule
+\end{tabularx}
+\captionline{Illustrative percentages are by clip count for the core pilot,
+with no hard minimum or maximum implied. Track hours and reference tokens
+as well. Use deployment data to revise the mixture.}
+
+\textbf{Add a separate long-form set when the use case calls for it.}
+Keep naturally bounded 30--60 second turns and intact multi-minute recordings.
+Cover multiple speakers and sessions, realistic pauses, and changes of speaker.
+Keep a separately tagged no-speech slice if the production system must reject
+silence or background noise. Report false transcriptions per minute and the
+share of no-speech clips with a nonempty output.
+
+\textbf{Match the main test to deployment.}
+Preserve the existing benchmark splits for comparison over time. Add a
+representative test for the intended use and a diagnostic set with enough
+examples in rare length ranges to compare systems. A single average across
+these sets would depend heavily on their chosen proportions.
+
+\newpage
+\section{Four different things called length}
+
+\begin{tabularx}{\linewidth}{@{}lLL@{}}
+\toprule
+Measure & Definition & Use \\
+\midrule
+Word spelling length & Letters per normalized written word & Check the
+balance of short forms, long forms, and morphologically complex vocabulary.
+Count model tokens separately when checking decoding limits. \\
+Transcript length & Number of words or model tokens per utterance &
+Tracks available linguistic context, annotation effort, and output density.
+An utterance can contain a fragment, one sentence, or several clauses. \\
+Audio duration & Seconds in the clip, including pauses and edge silence &
+Drives processing, padding, and the input-window budget. Retain speech-only
+seconds as an additional measure when reliable speech boundaries are available. \\
+Recording and chunk length & Total length of the original recording and
+the length of each model input window & Lets you evaluate complete sessions
+using streaming or segmented decoding. Log both lengths and the segmentation
+policy. \\
+\bottomrule
+\end{tabularx}
+
+\subsection*{Choosing text for prompts}
+Aim for meaning and coverage before a fixed word-count target. Use natural
+questions, replies, clauses, and connected speech. For supervised
+read-speech collection, include common short words in context and in
+standalone turns where realistic. Include longer words, inflected forms
+and suffixes, names, numbers, and any code-switching expected at deployment.
+Count both word \emph{occurrences} and unique words. Repeating the same long
+word can raise its frequency without broadening vocabulary.
+
+Give Oromo vowel and consonant length explicit coverage. Qubee uses
+letter doubling for length distinctions, and the existing headline
+normalizer preserves doubled letters and word-internal \emph{hudhaa}.
+A word with more letters can simply have a doubled vowel or consonant,
+and a single orthographic change can count as a full word error. Digraphs
+make written letter count different from phoneme count. Preserve the raw
+text and audit letter-length and hudhaa errors with a fluent reviewer or a
+validated alignment procedure. Use the same normalization and convention
+for numbers across model comparisons.
+\captionline{\href{https://arxiv.org/abs/2502.00421}{Sagalee paper}
+\enspace \href{https://github.com/iCog-Labs-Dev/asr-eval/blob/04f5fd9/src/eval/normalizer.py}{Benchmark normalizer}}
+
+\subsection*{Measure words and seconds independently}
+A fast 6-second utterance may contain more words than a 12-second clip with
+pauses. Count words per clip and per second, and inspect their joint
+distribution with duration. Report whether the denominator includes silence.
+Use samples with unusually high transcript density or low speech coverage
+for human review. They may reflect fast speech, missing audio, mismatched
+text, or legitimate pauses. Detect likely text truncation by comparing
+reference token length with each model's configured output budget, including
+any prompt and special tokens.
+
+\newpage
+\section{What the existing Oromo benchmarks cover}
+The tables profile the exact evaluation manifests used in the consolidated
+report. A transcript word is a whitespace-delimited token after headline
+normalization v1.1. For letters per word, we count occurrences of normalized
+words made of letters with optional internal apostrophes and count letters
+only. Numeric or mixed numeric tokens are excluded from the letter statistic
+and retained in the transcript word count.
+
+{\small
+\begin{tabularx}{\linewidth}{@{}Lrrrr@{}}
+\toprule
+Evaluation split & Clips & Seconds & Words per clip & Letters per word \\
+\midrule
+Sagalee v2 & 1,177 & 3.2 / 6.2 / 13.3 & 5 / 10 / 20 & 4 / 6 / 10 \\
+WAXAL v2 & 3,773 & 14.7 / 16.9 / 20.9 & 22 / 31 / 37 & 3 / 6 / 10 \\
+Afri2Universal dev & 74 & 4.4 / 8.3 / 25.5 & 5 / 13 / 54.1 & 3 / 6 / 10 \\
+Snapwre test & 316 & 5.2 / 8.8 / 15.4 & 9 / 17 / 28 & 4 / 7 / 12 \\
+FLEURS Oromo & 41 & 6.4 / 10.6 / 19.6 & 9 / 13 / 22 & 4 / 6 / 11 \\
+ASR Africa Oromo & 1,478 & 4.2 / 7.2 / 10.5 & 6 / 12 / 18 & 4 / 7 / 11 \\
+Open Bible Oromo & 1,521 & 6.1 / 11.2 / 18.5 & 10 / 18 / 31 & 3 / 6 / 9 \\
+Leyu Benji Oromo & 386 & 15.5 / 21.8 / 40.9 & 32 / 42 / 54.5 & 4 / 6 / 9 \\
+\bottomrule
+\end{tabularx}\par
+}
+\captionline{Length columns show the 10th percentile / median / 90th percentile.
+Percentiles use interpolation. Seconds come from each benchmark manifest.
+The word statistics describe the reference attached to each clip.}
+
+{\small
+\begin{tabularx}{\linewidth}{@{}Lrrrrr@{}}
+\toprule
+Evaluation split & $<2$ s & $2$--$<5$ s & $5$--$<12$ s & $12$--$30$ s & $>30$ s \\
+\midrule
+Sagalee v2 & 4 & 414 & 595 & 164 & 0 \\
+WAXAL v2 & 0 & 0 & 26 & 3,743 & 4 \\
+Afri2Universal dev & 0 & 10 & 40 & 24 & 0 \\
+Snapwre test & 0 & 29 & 206 & 81 & 0 \\
+FLEURS Oromo & 0 & 1 & 26 & 14 & 0 \\
+ASR Africa Oromo & 1 & 271 & 1,153 & 53 & 0 \\
+Open Bible Oromo & 0 & 56 & 801 & 664 & 0 \\
+Leyu Benji Oromo & 0 & 0 & 3 & 279 & 104 \\
+\midrule
+All clips & 5 & 781 & 2,850 & 5,022 & 108 \\
+Share of clips & 0.06\% & 8.91\% & 32.51\% & 57.29\% & 1.23\% \\
+Share of audio time & 0.01\% & 2.56\% & 19.63\% & 74.22\% & 3.59\% \\
+\bottomrule
+\end{tabularx}\par
+}
+\captionline{Counts by duration for the eight main manifests. The two pooled
+shares are weighted by clips and by recorded audio time respectively.
+The sets are listed as benchmark manifests and the pool has not been
+deduplicated across source corpora. A nonzero share can round to zero.}
+
+\textbf{What each dataset adds.}
+Sagalee and ASR Africa provide most of the existing 2--5 second coverage.
+WAXAL is concentrated between 12 and 30 seconds, with four clips above 30
+seconds. Snapwre and FLEURS contribute read speech around 9 and 11 seconds
+at the median. FLEURS and Afri2Universal dev have just 41 and 74 clips
+respectively. Afri2Universal dev has 13 words at the median and about 54
+at the 90th percentile, so its longer transcripts deserve a separate
+output-length check. Open Bible provides many medium and longer clips,
+under two recording IDs. Leyu brings the long tail, with a median of
+21.8 seconds and a maximum of 59.1 seconds.
+
+\textbf{The collection gap.}
+Protect short words and brief turns in the next collection round.
+The median word spelling length is six to seven letters on the eight
+main splits. The similarity of those medians hides large differences
+in transcript length and the almost complete absence of standalone
+one- or two-word references.
+
+\newpage
+\section{Transcript-length coverage and additional splits}
+
+{\small
+\begin{tabularx}{\linewidth}{@{}Lrrrrr@{}}
+\toprule
+Evaluation split & 1--2 & 3--5 & 6--12 & 13--25 & 26+ \\
+\midrule
+Sagalee v2 & 0 & 139 & 660 & 377 & 1 \\
+WAXAL v2 & 0 & 0 & 8 & 693 & 3,072 \\
+Afri2Universal dev & 0 & 9 & 25 & 18 & 22 \\
+Snapwre test & 0 & 1 & 81 & 184 & 50 \\
+FLEURS Oromo & 0 & 0 & 19 & 20 & 2 \\
+ASR Africa Oromo & 1 & 82 & 713 & 669 & 13 \\
+Open Bible Oromo & 0 & 15 & 297 & 842 & 367 \\
+Leyu Benji Oromo & 0 & 0 & 0 & 1 & 385 \\
+\midrule
+All clips & 1 & 246 & 1,803 & 2,804 & 3,912 \\
+\bottomrule
+\end{tabularx}\par
+}
+\captionline{Reference word counts after headline normalization v1.1.
+The bins count clips, including clips containing numeric tokens.}
+
+{\small
+\begin{tabularx}{\linewidth}{@{}Lrrrr@{}}
+\toprule
+Evaluation split & Clips & Seconds & Words per clip & Letters per word \\
+\midrule
+Afri2Universal full & 1,465 & 4.3 / 7.7 / 22.6 & 5 / 12 / 49 & 3 / 6 / 10 \\
+Snapwre train & 3,032 & 5.2 / 9.1 / 15.2 & 10 / 17 / 27 & 4 / 7 / 12 \\
+Snapwre validation & 246 & 5.5 / 9.9 / 15.5 & 10 / 18 / 28 & 4 / 8 / 12 \\
+Snapwre full & 3,594 & 5.2 / 9.1 / 15.3 & 10 / 17 / 27 & 4 / 7 / 12 \\
+\bottomrule
+\end{tabularx}\par
+}
+\captionline{Earlier expanded and component splits. Lengths are the
+10th percentile / median / 90th percentile. The Afri2Universal full set
+includes dev. Snapwre full includes train, validation, and test.}
+
+The median transcript ranges from 10 words on Sagalee to 42 on Leyu.
+This is a substantial change in decoder workload even though their
+median word has six letters in both datasets. In the eight main
+manifests, 3,912 clips contain at least 26 words, and 247 contain five
+or fewer. The archive gives useful coverage for sentence and longer-turn
+transcription. A short-turn benchmark needs newly collected audio and
+references across more speakers, prompts, dialects, and recording
+conditions.
+
+\textbf{Keep test roles visible.}
+Leyu's 386 recordings come from its released training split. The Open Bible
+test recording IDs also occur in sampled training rows. Values from
+Afri2Universal full and Snapwre full reuse the corresponding headline
+clips. Keep these results interpretable under their documented roles when
+choosing test sets or reporting progress.
+\captionline{\href{https://github.com/iCog-Labs-Dev/asr-eval/blob/04f5fd9/results/OROMO_ASR_EVALUATION_CONSOLIDATED.tex}{Consolidated Oromo evaluation}
+\enspace \href{https://github.com/iCog-Labs-Dev/asr-eval/blob/ea2870e/results/open_bible_leyu_benchmark.json}{Open Bible and Leyu aggregate data}}
+
+\subsection*{Where to cut}
+Prefer sentence, pause, or speaker-turn boundaries when they match the audio.
+Allow enough edge context to preserve phones at the start and end. Sample
+natural pauses and interruptions rather than removing them all. Start with
+a time-aligned source recording and save the exact offsets. Cutting mid-word,
+retaining adjacent speech without its transcript, or keeping the original
+transcript after cropping introduces label errors. When inferring with
+overlapping windows, deduplicate the overlap and score the reconstructed
+transcript once against the original reference.
+
+\newpage
+\section{What different ASR systems benefit from}
+{\small
+\begin{tabularx}{\linewidth}{@{}LLL@{}}
+\toprule
+Model family and examples & Useful training or adaptation material &
+Trade-offs to test \\
+\midrule
+Whisper encoder--decoder.
+Sunbird, BuzzASR, HNDE &
+Varied, accurately aligned phrases and turns within the adapter's
+effective window. Include short turns and a range of transcript densities.
+Train and evaluate using the checkpoint tokenizer and generation settings. &
+Original Whisper uses about 30 seconds per encoder window. Longer audio
+needs a long-form decoding strategy. Hard cuts risk deletions, overlap can
+duplicate text, and prior-window conditioning can propagate errors. Short
+inputs can still take a full padded window in some implementations.
+High token density can exhaust the output budget. \\
+\addlinespace
+CTC.
+MMS, Ethio-ASR, Hohe &
+Aligned speech with diverse phone and word sequences, including doubled
+letters and difficult boundaries. Check the number of encoder steps after
+subsampling against the encoded transcript. &
+Greedy CTC decoding avoids autoregressive token generation, but encoder
+memory still depends on audio length and architecture. A CTC alignment
+needs sufficient encoder steps for the labels and extra blank steps between
+identical consecutive labels. Windowed inference requires boundary handling. \\
+\addlinespace
+Streaming transducer.
+Addis Scribe &
+Short interaction turns for endpointing and intact, longer speech for
+continuous dictation. Align training context and runtime settings when
+adapting a streaming model. &
+Test chunk size, right context, cache reuse, and finalization with real-time
+audio delivery. More future context can raise latency. Prior RNN-T telephony
+research found long-form gains from longer training utterances in that
+setting. The effect on Oromo needs a controlled test. \\
+\bottomrule
+\end{tabularx}\par
+}
+\captionline{\href{https://arxiv.org/abs/2212.04356}{Whisper paper}
+\enspace \href{https://www.cs.toronto.edu/~graves/icml_2006.pdf}{CTC paper}
+\enspace \href{https://arxiv.org/abs/2110.03841}{RNN-T input-length study}
+\enspace \href{https://huggingface.co/addisai/addis-scribe-oromo-streaming}{Addis model card}}
+
+\textbf{The length distribution also changes training cost.}
+Variable-length batches are commonly padded to the longest item. A few
+long clips can reduce the usable batch size or force much more padding.
+For variable-length input, group similar lengths and budget frames or
+seconds per batch, with a separate bound for target tokens if needed.
+Some Whisper pipelines pad to a fixed context even for short rows,
+so measure actual memory and throughput with the intended implementation.
+Track clip counts, hours, and tokens per mix. Equal numbers of examples
+can expose a model to very different amounts of speech.
+
+\textbf{Short, medium, and long clips teach different behaviors.}
+Short turns expose endpoint clipping and recognition with little context.
+Medium phrases supply coarticulation and word order. Long turns expose
+omissions, repetition, and recovery after silence. Use a live-style run
+to measure endpointing and partial-transcript latency.
+
+\newpage
+\section{Observed accuracy by clip duration}
+We rescored the saved predictions for the seven models on Open Bible and
+Leyu, using the same normalized references and the original clip as the
+scoring unit. All 14 whole-set WER values reproduced the archived scores.
+The table shows pooled WER within each duration band.
+
+{\small
+\begin{tabularx}{\linewidth}{@{}Lrrrrr@{}}
+\toprule
+ & \multicolumn{3}{c}{Open Bible Oromo} & \multicolumn{2}{c}{Leyu Oromo} \\
+\midrule
+Model & $2$--$<5$ s & $5$--$<12$ s & $12$--$30$ s & $12$--$30$ s & $>30$ s \\
+Clips / words & 56 / 383 & 801 / 11,739 & 664 / 18,040 & 279 / 11,359 & 104 / 4,946 \\
+\midrule
+Addis Scribe Oromo & 23.50 & 17.09 & 15.58 & 22.63 & 34.90 \\
+BuzzASR & 72.06 & 54.94 & 52.47 & 42.79 & 47.11 \\
+Ethio-ASR & 32.64 & 24.70 & 22.79 & 26.00 & 38.54 \\
+HNDE Whisper Small & 32.11 & 24.70 & 25.14 & 26.60 & 40.19 \\
+Hohe Oromo & 38.64 & 26.13 & 23.77 & 24.88 & 39.02 \\
+MMS-1B-all & 25.33 & 20.59 & 19.23 & 31.01 & 44.68 \\
+Sunbird Whisper-51 & 47.78 & 24.97 & 20.42 & 25.28 & 40.21 \\
+\bottomrule
+\end{tabularx}\par
+}
+\captionline{All scores are percentages. Leyu has three 5--under 12 second
+clips, omitted here because they contain only 83 reference words. Neither
+dataset has clips under two seconds. Open Bible has none over 30 seconds.}
+
+\textbf{Open Bible.}
+All seven models have their highest WER in the 2--under 5 second band.
+For Addis Scribe, WER is 23.50\% in that band and 15.58\% from
+12 to 30 seconds. The short band has only 383 words and a different
+recording mix. Of the 56 short clips, 38 belong to recording ID 2.
+In the 12--30 second band, 267 of 664 belong to that same ID.
+Short-clip scores reflect this test population and do not isolate the
+effect of acoustic or linguistic context.
+
+\textbf{Leyu.}
+All seven models have higher WER above 30 seconds than at 12--30 seconds.
+Addis Scribe goes from 22.63\% to 34.90\%, while BuzzASR goes from
+42.79\% to 47.11\%. Speaker 3 contributes 85 of the 104 longest clips.
+Speaker 2 contributes 224 of the 279 clips in the 12--30 second band.
+Above 30 seconds, BuzzASR and Sunbird use contiguous split windows,
+HNDE uses overlapping windows, and the CTC adapters and Addis Scribe
+receive whole waveforms. The comparisons combine length, speaker, text,
+and model-specific decoding.
+\captionline{\href{https://github.com/iCog-Labs-Dev/asr-eval/blob/ea2870e/results/OPEN_BIBLE_LEYU_PREPARATION.md}{Long-clip decoding protocol}}
+
+\textbf{Keep the denominator visible.}
+One missed word in a one-word clip gives 100\% utterance WER. The same
+single error in a 20-word clip gives 5\%. Report corpus WER as total word
+edits divided by total reference words. Averaging utterance WER would give
+those two clips equal weight. Include number of clips, reference words,
+speech time and speakers or sessions in every slice, and report CER beside
+WER. For single-word commands, add exact-match accuracy and false rejects.
+For silence, use false-output measures with a time or clip denominator.
+\captionline{\href{https://www.cs.brandeis.edu/~cs136a/Speech_systems/NIST_rt04f-stt-results.pdf}{NIST scoring procedure}}
+
+\newpage
+\section{How to test and revise the mix}
+\begin{enumerate}
+\setlength{\itemsep}{3pt}
+\item \textbf{Define the workload.}
+Estimate duration and transcript-length distributions from consenting,
+representative audio if available. Choose coverage targets by speaker,
+dialect, domain, device, and noise condition. Spread each length band
+across those groups so a band does not become a proxy for one speaker
+or source.
+\item \textbf{Split at the source.}
+Partition by speaker and original session before segmenting. Keep
+adjacent cuts and versions of a recording together. Deduplicate audio
+and check repeated prompts across splits. Report text overlap explicitly
+on read speech and track separately when known phrases are expected at
+deployment. Keep source IDs, speaker IDs, time offsets and provenance.
+\item \textbf{Run a controlled training pilot.}
+Compare a fixed baseline mix with a short-turn-enriched variant and a
+long-turn-enriched variant. Use comparable audio hours, speaker and
+domain coverage, checkpoint, compute budget, and decoding. Log exposure
+to examples and output tokens. Compare several seeds if feasible.
+Use adjacent, time-aligned material from the same original recording for
+a segmentation comparison. Preserve the same words and score on the
+same full reference when comparing segmenters.
+\item \textbf{Evaluate audio and text jointly.}
+Use one representative test and explicit duration and word-count
+slices. Compare short and long within speaker or source where possible.
+Report WER, CER, insertion/deletion/substitution rates, and the denominator
+for each slice. For streaming, additionally report time to first partial,
+end-of-speech to final, and processing time divided by audio duration.
+Use paired uncertainty estimates grouped by speaker or recording when
+there are enough independent groups. With two or three groups, treat
+differences as descriptive.
+\item \textbf{Audit boundaries and tails.}
+Spot-check each length band for cut words, excessive silence, overlapping
+speakers, reference misalignment, full waveform coverage, and transcript
+truncation. Review the shortest and longest rows and a random sample from
+each speaker. Save versions of the raw and normalized reference, clip
+boundaries, and decoding settings.
+\end{enumerate}
+\captionline{\href{https://www-i6.informatik.rwth-aachen.de/publications/download/401/Bisani-ICASSP-2004.pdf}{Bootstrap confidence intervals for ASR}
+\enspace \href{https://arxiv.org/abs/2510.06961}{Accuracy and efficiency in long-form ASR}}
+
+\textbf{Priority for this benchmark.}
+Collect more genuinely brief Oromo turns first, and build a long-form set
+from intact recordings if continuous transcription is a product goal.
+For that set, recruit beyond Leyu's three speakers and Open Bible's two
+recording IDs. Keep the present splits as a reference point. Use the pilot
+to decide how much of each new length band improves the target workload.
+
+\subsection*{Measurement sources}
+The eight headline manifest hashes were matched to the archived aggregates.
+The supplemental distributions come from the original expanded and
+component manifests. Duration is the manifest's clip duration, with no
+new voice-activity or forced-alignment pass. The duration-WER results
+use saved full-run predictions. No model was retrained for this report.
+\captionline{\href{https://github.com/iCog-Labs-Dev/asr-eval/blob/062eacc/results/seven_model_benchmark.json}{Six-dataset manifest hashes}
+\enspace \href{https://github.com/iCog-Labs-Dev/asr-eval/blob/ea2870e/results/open_bible_leyu_benchmark.json}{Open Bible and Leyu manifest hashes}
+\enspace \href{https://drive.google.com/file/d/1tdNlt7fhzBXCHW7p3gsCi9IVvpg-t_W8/view}{Original expanded-split report}}
+
+\end{document}
